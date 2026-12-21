@@ -1,0 +1,4 @@
+{"name":"fitness-public","version":"1.0.0","private":true,"description":"برنامج اللياقة والرياضة - نسخة الويب العامة وغلاف الأندرويد",
+"scripts":{"prepare-www":"node scripts/prepare-www.js","cap:sync":"npm run prepare-www && npx cap sync android","capacitor:sync:after":"node scripts/apply-android-signing.js"},
+"dependencies":{"@capacitor/android":"^6.0.0","@capacitor/core":"^6.0.0","@capacitor/app":"^6.0.0","@capacitor/browser":"^6.0.0","fitness-deeplink":"file:plugins/deep-link"},
+"devDependencies":{"@capacitor/cli":"^6.0.0"}}

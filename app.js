@@ -1,0 +1,1232 @@
+"use strict";
+/* برنامج اللياقة والرياضة — Egy Cloud
+   تطبيق ثابت بدون خطوة بناء. البيانات على الجهاز دايماً (localStorage)
+   وبتتزامن مع Supabase بعد تسجيل الدخول بجوجل. */
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayKey = () => new Date().toISOString().slice(0, 10);
+const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("ar-EG");
+
+/* ============ العضلات والتمارين (رسوم أصلية) ============ */
+const MUSCLES = {
+  chest: "الصدر", back: "الضهر", legs: "الرجلين", shoulders: "الكتف",
+  arms: "الدراع", traps: "الترابيس", abs: "البطن"
+};
+const E = (id, name, muscle, equip, move, sets, reps, tempo, factor, tip) =>
+  ({ id, name, muscle, equip, move, sets, reps, tempo, factor, tip });
+const EXERCISES = [
+  E("bench-press", "بنش برس بالبار", "chest", "barbell", "push", 4, "6-10", "3-1-1", 0.75, "نزّل البار لأسفل الصدر بتحكم وادفع لفوق من غير ما تقفل كوعك بعنف."),
+  E("incline-db", "بنش مائل بالدمبل", "chest", "dumbbell", "push", 3, "8-12", "3-1-1", 0.32, "ميل الكرسي ٣٠ درجة، والدمبل ينزل جنب أعلى الصدر."),
+  E("chest-fly", "تفتيح صدر بالكابل", "chest", "cable", "fly", 3, "12-15", "3-1-2", 0.22, "كوعك مثني سنة صغيرة ثابتة، وحضن الحركة كأنك بتحضن برميل."),
+  E("push-up", "ضغط أرضي", "chest", "body", "push", 3, "12-20", "2-1-1", 0, "جسمك خط واحد من راسك لكعبك، وصدرك يقرب من الأرض."),
+  E("machine-press", "دفع صدر على الجهاز", "chest", "machine", "push", 3, "10-14", "2-1-1", 0.6, "ظبط الكرسي بحيث المقبض في مستوى نص صدرك."),
+  E("dips", "متوازي للصدر", "chest", "body", "push", 3, "8-12", "3-1-1", 0, "ميل جسمك لقدام سنة عشان الصدر يشتغل أكتر من الترايسبس."),
+  E("deadlift", "ديدليفت", "back", "barbell", "hinge", 3, "5-8", "2-1-1", 1.1, "ضهرك مستقيم، البار لازق في رجليك، وادفع الأرض برجليك."),
+  E("lat-pulldown", "سحب علوي واسع", "back", "cable", "pull", 4, "8-12", "2-1-2", 0.65, "اسحب البار لأعلى صدرك وكوعك ينزل لتحت، مش لورا."),
+  E("barbell-row", "تجديف بالبار", "back", "barbell", "row", 4, "8-10", "2-1-2", 0.65, "ميل ٤٥ درجة وضهرك ثابت، اسحب البار لبطنك."),
+  E("seated-row", "تجديف جالس بالكابل", "back", "cable", "row", 3, "10-14", "2-1-2", 0.55, "صدرك مفتوح، واعصر لوحين كتفك في آخر السحبة."),
+  E("pull-up", "عقلة", "back", "body", "pull", 3, "5-10", "2-1-1", 0, "ابدأ من تعليق كامل واطلع لحد ما دقنك تعدي البار."),
+  E("db-row", "تجديف دمبل بإيد واحدة", "back", "dumbbell", "row", 3, "10-12", "2-1-2", 0.38, "ركبتك على الكرسي، واسحب الدمبل لجنب بطنك."),
+  E("squat", "سكوات بالبار", "legs", "barbell", "squat", 4, "6-10", "3-1-1", 0.95, "ركبك في اتجاه صوابع رجليك، وانزل لحد ما فخدك يبقى موازي للأرض."),
+  E("leg-press", "دفع رجلين على الجهاز", "legs", "machine", "squat", 3, "10-14", "3-1-1", 1.6, "متقفلش ركبك في آخر الدفعة، وضهرك لازق في الكرسي."),
+  E("romanian", "ديدليفت روماني", "legs", "barbell", "hinge", 3, "8-12", "3-1-1", 0.8, "ادفع وركك لورا وحس بشد العضلة الخلفية، ركبك مثنية سنة."),
+  E("lunge", "طعنات بالدمبل", "legs", "dumbbell", "lunge", 3, "10 لكل رجل", "2-1-1", 0.28, "خطوة واسعة، وجسمك مستقيم، وانزل عمودي لتحت."),
+  E("leg-curl", "ثني رجلين خلفي", "legs", "machine", "hinge", 3, "12-15", "2-1-2", 0.4, "اعصر العضلة الخلفية ثانية في آخر الحركة."),
+  E("calf-raise", "سمانة واقف", "legs", "machine", "calf", 4, "12-18", "2-2-1", 0.7, "اطلع على صوابعك لأعلى نقطة واثبت ثانيتين."),
+  E("ohp", "ضغط كتف بالبار", "shoulders", "barbell", "overhead", 4, "6-10", "2-1-1", 0.45, "شد بطنك ومؤخرتك، وادفع البار فوق راسك في خط مستقيم."),
+  E("db-shoulder", "ضغط كتف بالدمبل", "shoulders", "dumbbell", "overhead", 3, "8-12", "2-1-1", 0.24, "الدمبل يبدأ في مستوى ودنك ويطلع فوق راسك."),
+  E("lateral-raise", "رفرفة جانبية", "shoulders", "dumbbell", "lateral", 4, "12-18", "2-1-2", 0.1, "ارفع بكوعك مش بإيدك، ولحد مستوى الكتف بس."),
+  E("rear-delt", "رفرفة خلفية", "shoulders", "dumbbell", "fly", 3, "12-16", "2-1-2", 0.09, "ميل لقدام وافتح دراعك على الجنب عشان الكتف الخلفي."),
+  E("face-pull", "سحب للوش بالحبل", "shoulders", "cable", "pull", 3, "14-18", "2-1-2", 0.25, "اسحب الحبل لجبينك وكوعك عالي، ممتاز لصحة الكتف."),
+  E("barbell-curl", "بايسبس بالبار", "arms", "barbell", "curl", 3, "8-12", "2-1-2", 0.32, "كوعك لازق في جنبك، ومتزقش بضهرك."),
+  E("db-curl", "بايسبس بالدمبل", "arms", "dumbbell", "curl", 3, "10-14", "2-1-2", 0.15, "لف معصمك وانت طالع واعصر البايسبس فوق."),
+  E("hammer-curl", "هامر كيرل", "arms", "dumbbell", "curl", 3, "10-14", "2-1-2", 0.15, "قبضة محايدة، بيبني سمك الدراع والساعد."),
+  E("triceps-pushdown", "ترايسبس بالكابل", "arms", "cable", "extension", 3, "10-15", "2-1-2", 0.3, "كوعك ثابت جنبك، وافرد دراعك لتحت بالكامل."),
+  E("overhead-ext", "ترايسبس فوق الراس", "arms", "dumbbell", "extension", 3, "10-14", "3-1-1", 0.18, "كوعك قريب من راسك، وانزل ورا راسك بتحكم."),
+  E("close-grip", "بنش قبضة ضيقة", "arms", "barbell", "push", 3, "8-12", "2-1-1", 0.6, "قبضة بعرض الكتف، وكوعك قريب من جسمك."),
+  E("shrug", "شراجز بالدمبل", "traps", "dumbbell", "shrug", 4, "12-16", "1-2-2", 0.4, "ارفع كتفك لودانك واثبت ثانيتين، من غير لف."),
+  E("upright-row", "سحب عمودي", "traps", "barbell", "pull", 3, "10-14", "2-1-2", 0.35, "اسحب البار لحد أسفل صدرك وكوعك أعلى من معصمك."),
+  E("farmer-carry", "مشي المزارع", "traps", "dumbbell", "calf", 3, "٤٠ متر", "مشي ثابت", 0.5, "امسك دمبل تقيل وامشِ بضهر مستقيم وكتف مشدود."),
+  E("crunch", "كرنش بطن", "abs", "body", "crunch", 3, "14-20", "2-1-2", 0, "لف ضهرك العلوي بس، ومتشدش رقبتك بإيدك."),
+  E("leg-raise", "رفع رجلين معلق", "abs", "body", "crunch", 3, "10-15", "2-1-2", 0, "ارفع رجليك من غير مرجحة، ولف حوضك لفوق."),
+  E("cable-crunch", "كرنش بالكابل", "abs", "cable", "crunch", 3, "12-16", "2-1-2", 0.35, "انزل بضهرك ملفوف واعصر بطنك في آخر الحركة."),
+  E("plank", "بلانك", "abs", "body", "crunch", 3, "٤٥ ثانية", "ثبات", 0, "جسمك خط واحد، شد بطنك ومؤخرتك واتنفس بهدوء.")
+];
+const exById = (id) => EXERCISES.find((e) => e.id === id);
+const exByMuscle = (m) => EXERCISES.filter((e) => e.muscle === m);
+
+/* ============ الحالة ============ */
+const LS_KEY = "fitness_state_v1";
+function defaultState() {
+  return {
+    preview: false,
+    assessment: {}, assessmentDone: false,
+    program: null,           // {type:'today'|'duration'|'muscle', months, muscle, startedAt}
+    logs: [],                // {date, exId, weight, reps, rpe}
+    sessions: [],            // {date, title, muscles:[], sets, feeling, pain, note}
+    prs: {},                 // exId -> {weight, reps, date}
+    weightLog: [],           // {date, kg}
+    swimLog: [],             // {date, meters, stroke}
+    readiness: {},           // date -> {sleep, soreness, energy}
+    insights: [],            // نصوص «اتعلمت عنك»
+    updatedAt: null
+  };
+}
+let state = loadLocal();
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+  } catch (e) { /* تخزين غير متاح */ }
+  return defaultState();
+}
+let syncTimer = null;
+function save() {
+  state.updatedAt = new Date().toISOString();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* تجاهل */ }
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncToCloud, 900);
+}
+
+/* ============ الدخول بجوجل عبر Supabase ============ */
+const CONFIG = window.FITNESS_CONFIG || {};
+const CONFIGURED = Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_PUBLISHABLE_KEY);
+let supabaseClient = null;
+let currentUser = null;
+if (CONFIGURED && window.supabase && window.supabase.createClient) {
+  supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_PUBLISHABLE_KEY);
+}
+const isCapacitor = () => Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+async function signInGoogle() {
+  if (!supabaseClient) return;
+  const redirectTo = isCapacitor()
+    ? "org.egycloud.fitness://login-callback"
+    : window.location.origin + window.location.pathname;
+  const { data, error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo, skipBrowserRedirect: isCapacitor() }
+  });
+  if (error) { toast("حصلت مشكلة في الدخول: " + error.message); return; }
+  if (isCapacitor() && data && data.url) {
+    const Browser = window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+    if (Browser && Browser.open) { await Browser.open({ url: data.url }); }
+    else { window.location.href = data.url; }
+  }
+}
+async function signOut() {
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  currentUser = null;
+  state.preview = false;
+  save();
+  navigate("auth", null, false);
+  render();
+}
+async function syncToCloud() {
+  if (!supabaseClient || !currentUser) return;
+  try {
+    await supabaseClient.from("fitness_state").upsert(
+      { user_id: currentUser.id, data: state, updated_at: new Date().toISOString() },
+      { onConflict: "user_id" }
+    );
+  } catch (e) { /* المزامنة هتتعاد مع الحفظ الجاي */ }
+}
+async function loadFromCloud() {
+  if (!supabaseClient || !currentUser) return;
+  try {
+    const { data, error } = await supabaseClient
+      .from("fitness_state").select("data,updated_at").eq("user_id", currentUser.id).maybeSingle();
+    if (error || !data || !data.data) { syncToCloud(); return; }
+    const cloudTime = new Date(data.updated_at || 0).getTime();
+    const localTime = new Date(state.updatedAt || 0).getTime();
+    if (cloudTime > localTime) {
+      state = Object.assign(defaultState(), data.data);
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* تجاهل */ }
+    } else {
+      syncToCloud();
+    }
+  } catch (e) { /* نكمل بالبيانات المحلية */ }
+}
+function handleNativeCallback(url) {
+  // org.egycloud.fitness://login-callback#access_token=...&refresh_token=...
+  try {
+    const hash = url.split("#")[1] || "";
+    const p = new URLSearchParams(hash);
+    const access = p.get("access_token"), refresh = p.get("refresh_token");
+    if (access && refresh && supabaseClient) {
+      supabaseClient.auth.setSession({ access_token: access, refresh_token: refresh });
+    }
+    const Browser = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+    if (Browser && Browser.close) Browser.close();
+  } catch (e) { /* تجاهل */ }
+}
+
+/* ============ أدوات واجهة ============ */
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function confirmModal(title, body, confirmText, onConfirm) {
+  const root = $("#modal-root");
+  root.innerHTML =
+    '<div class="modal-back" role="dialog" aria-modal="true"><div class="modal">' +
+    "<h2>" + esc(title) + "</h2><p>" + esc(body) + "</p>" +
+    '<div class="btn-row"><button class="btn btn-ghost" id="m-cancel">لا، خلّيني أكمل</button>' +
+    '<button class="btn btn-danger" id="m-ok">' + esc(confirmText) + "</button></div></div></div>";
+  $("#m-cancel").onclick = () => { root.innerHTML = ""; };
+  $(".modal-back").addEventListener("click", (e) => { if (e.target.classList.contains("modal-back")) root.innerHTML = ""; });
+  $("#m-ok").onclick = () => { root.innerHTML = ""; onConfirm(); };
+}
+function choiceCard(selected, big, sub, attrs) {
+  return '<button type="button" class="choice' + (selected ? " selected" : "") + '" ' + (attrs || "") + ">" +
+    '<span class="badge">✓ ده اختيارك</span>' +
+    '<span class="big">' + esc(big) + ' <span class="check">✓</span></span>' +
+    (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + "</button>";
+}
+function chip(selected, label, attrs) {
+  return '<button type="button" class="chip' + (selected ? " selected" : "") + '" ' + (attrs || "") + ">" + esc(label) + "</button>";
+}
+function topbar(title, showBack) {
+  return '<div class="topbar">' +
+    (showBack ? '<button class="back-btn" data-action="back" aria-label="رجوع">→ رجوع</button>' : "") +
+    '<span class="title">' + esc(title) + "</span></div>";
+}
+function bottomNav(active) {
+  const items = [
+    ["today", "🏋️", "اليوم"], ["week", "📅", "أسبوعي"],
+    ["progress", "📈", "تقدمي"], ["more", "☰", "المزيد"]
+  ];
+  return '<nav class="bottom-nav" aria-label="التنقل الرئيسي">' + items.map(([v, ic, label]) =>
+    '<button data-nav="' + v + '"' + (active === v ? ' class="active"' : "") + '><span class="ic">' + ic + "</span>" + label + "</button>"
+  ).join("") + "</nav>";
+}
+function page(title, body, opts) {
+  opts = opts || {};
+  return '<main class="page' + (opts.noNav ? " no-nav" : "") + '">' +
+    topbar(title, opts.back !== false) + body + "</main>" +
+    (opts.noNav ? "" : bottomNav(opts.nav || ""));
+}
+
+/* الشخصية المفصلية المتحركة + المعدات (رسم أصلي) */
+function equipmentSVG(equip) {
+  if (equip === "barbell") return '<g stroke="#10151c" stroke-width="7" stroke-linecap="round"><line x1="70" y1="96" x2="330" y2="96"/></g>' +
+    '<g fill="#2b333d"><rect x="58" y="58" width="18" height="76" rx="7"/><rect x="82" y="70" width="14" height="52" rx="6"/>' +
+    '<rect x="324" y="58" width="18" height="76" rx="7"/><rect x="304" y="70" width="14" height="52" rx="6"/></g>';
+  if (equip === "dumbbell") return '<g fill="#2b333d"><rect x="96" y="150" width="16" height="44" rx="6"/><rect x="288" y="150" width="16" height="44" rx="6"/></g>' +
+    '<g stroke="#10151c" stroke-width="6" stroke-linecap="round"><line x1="104" y1="160" x2="104" y2="186"/><line x1="296" y1="160" x2="296" y2="186"/></g>';
+  if (equip === "cable") return '<g stroke="#5a6572" stroke-width="4"><line x1="200" y1="8" x2="200" y2="70"/><line x1="200" y1="70" x2="120" y2="150"/><line x1="200" y1="70" x2="280" y2="150"/></g>' +
+    '<rect x="168" y="0" width="64" height="18" rx="6" fill="#2b333d"/>';
+  if (equip === "machine") return '<g fill="none" stroke="#2b333d" stroke-width="9" stroke-linecap="round"><path d="M60 300 V90 H340 V300"/></g>' +
+    '<rect x="150" y="238" width="100" height="16" rx="8" fill="#5a6572"/>';
+  return '<ellipse cx="200" cy="306" rx="120" ry="12" fill="rgba(16,21,28,.14)"/>';
+}
+function figureSVG(ex, playing, speed) {
+  const dur = (2.6 / (speed || 1)).toFixed(2) + "s";
+  const limb = 'stroke="#10151c" stroke-width="17" stroke-linecap="round" fill="none"';
+  const limbFar = 'stroke="#7d8894" stroke-width="15" stroke-linecap="round" fill="none"';
+  return '<svg class="fig' + (playing ? "" : " paused") + '" data-move="' + ex.move + '" viewBox="0 0 400 330" style="--dur:' + dur + '" role="img" aria-label="رسم متحرك لتمرين ' + esc(ex.name) + '">' +
+    equipmentSVG(ex.equip) +
+    '<g class="whole">' +
+    // رجل بعيدة
+    '<g class="limb thigh-l"><line x1="186" y1="196" x2="178" y2="252" ' + limbFar + '/>' +
+    '<g class="limb shin-l"><line x1="178" y1="252" x2="176" y2="304" ' + limbFar + '/></g></g>' +
+    // رجل قريبة
+    '<g class="limb thigh-r"><line x1="216" y1="196" x2="226" y2="252" ' + limb + '/>' +
+    '<g class="limb shin-r"><line x1="226" y1="252" x2="228" y2="304" ' + limb + '/></g></g>' +
+    // الجذع والراس والدراع
+    '<g class="limb torso-g">' +
+    '<line x1="200" y1="198" x2="200" y2="112" stroke="#10151c" stroke-width="26" stroke-linecap="round"/>' +
+    '<circle cx="200" cy="82" r="27" fill="#f2f4f7" stroke="#10151c" stroke-width="6"/>' +
+    '<path d="M176 74 a27 27 0 0 1 48 0" fill="none" stroke="#10151c" stroke-width="7" stroke-linecap="round"/>' +
+    '<circle cx="200" cy="140" r="17" fill="rgba(255,255,255,.35)"/>' +
+    '<g class="limb arm-l"><line x1="188" y1="122" x2="140" y2="162" ' + limbFar + '/>' +
+    '<g class="limb fore-l"><line x1="140" y1="162" x2="112" y2="196" ' + limbFar + '/></g></g>' +
+    '<g class="limb arm-r"><line x1="212" y1="122" x2="262" y2="162" ' + limb + '/>' +
+    '<g class="limb fore-r"><line x1="262" y1="162" x2="292" y2="196" ' + limb + '/></g></g>' +
+    "</g></g></svg>";
+}
+function phaseText(ex) {
+  const map = {
+    push: ["انزل بتحكم (العضلة بتطول)", "ادفع بقوة وازفر وانت طالع"],
+    fly: ["افتح دراعك وحس بالشد", "اقفل وحضن الحركة واعصر"],
+    pull: ["اسحب لتحت واعصر ضهرك", "اطلع ببطء لحد التعليق الكامل"],
+    row: ["اسحب لبطنك واعصر لوحين كتفك", "ارجع ببطء من غير ما ضهرك يتحرك"],
+    squat: ["انزل ببطء وركبك لبره", "ادفع الأرض واطلع بقوة"],
+    hinge: ["ادفع وركك لورا وحس بالشد", "شد مؤخرتك وارجع واقف"],
+    curl: ["اطلع واعصر البايسبس", "انزل ببطء لحد الفرد الكامل"],
+    extension: ["افرد دراعك واعصر الترايسبس", "ارجع ببطء وكوعك ثابت"],
+    overhead: ["ادفع فوق راسك وازفر", "انزل بتحكم لمستوى ودنك"],
+    lateral: ["ارفع بكوعك لحد مستوى الكتف", "انزل ببطء وقاوم الجاذبية"],
+    shrug: ["ارفع كتفك لودانك واثبت", "انزل ببطء وحس بالشد"],
+    crunch: ["لف واعصر بطنك وازفر", "ارجع ببطء من غير ما ترتاح"],
+    calf: ["اطلع على صوابعك واثبت", "انزل ببطء لحد الشد الكامل"],
+    lunge: ["انزل عمودي لتحت", "ادفع بكعبك واطلع"]
+  };
+  return map[ex.move] || map.push;
+}
+
+/* ============ التقييم: البرنامج يتعلم عنك الأول ============ */
+const ASSESS_STEPS = [
+  { title: "إنت مين؟", desc: "أساسيات بسيطة عشان الخطة تبقى على مقاسك.", fields: [
+    { key: "name", label: "اسمك", type: "text", required: true, placeholder: "اكتب اسمك" },
+    { key: "gender", label: "النوع", type: "chips", options: ["ذكر", "أنثى"], required: true },
+    { key: "age", label: "العمر (سنة)", type: "number", required: true, min: 12, max: 90 },
+    { key: "height", label: "الطول (سم)", type: "number", required: true, min: 120, max: 220 },
+    { key: "weight", label: "الوزن الحالي (كجم)", type: "number", required: true, min: 35, max: 250 }
+  ]},
+  { title: "تاريخك مع التمرين", desc: "عشان نبدأ من مستواك الحقيقي، مش من الصفر ولا من فوق طاقتك.", fields: [
+    { key: "experience", label: "خبرتك في التمرين", type: "chips", options: ["مبتدئ خالص", "اتمرنت قبل كده ورجعت", "بتمرن من فترة", "متقدم"], required: true },
+    { key: "lastWorkout", label: "آخر تمرين كان إمتى؟", type: "chips", options: ["الأسبوع ده", "من أسبوعين لشهر", "من شهر ل٣ شهور", "من زمان قوي"], required: true },
+    { key: "strength", label: "قوتك الحالية تقريباً", type: "chips", options: ["لسه بتعلم الأساسيات", "بعرف أشيل أوزان متوسطة", "أوزاني تقيلة ومحترمة"], required: true },
+    { key: "sports", label: "بتلعب رياضة تانية؟", type: "chips", options: ["كرة قدم", "سباحة", "جري", "لا، حديد بس"], multi: true }
+  ]},
+  { title: "هدفك وشكل جسمك", desc: "قولنا عايز توصل لإيه وإمتى، وهنقولك بصراحة إيه الممكن.", fields: [
+    { key: "goal", label: "هدفك الأساسي", type: "chips", options: ["أبني عضل", "أخس دهون", "أبني عضل وأخس مع بعض", "قوة ولياقة عامة"], required: true },
+    { key: "targetBody", label: "شكل الجسم اللي في دماغك", type: "chips", options: ["ناشف ومحدد", "ضخم وقوي", "رياضي متناسق", "صحي ونشيط"], required: true },
+    { key: "timeframe", label: "عايز نتيجة في قد إيه؟", type: "chips", options: ["شهر", "٣ شهور", "٦ شهور", "سنة"], required: true },
+    { key: "targetMuscles", label: "عضلات عايز تركز عليها", type: "chips", options: ["الصدر", "الضهر", "الرجلين", "الكتف", "الدراع كله", "الترابيس", "البطن"], multi: true }
+  ]},
+  { title: "صحتك بصراحة", desc: "دي أهم خطوة. مفيش خطة تنفع لو بتوجعك.", fields: [
+    { key: "injuries", label: "عندك إصابات أو مشاكل صحية؟", type: "chips", options: ["لا، سليم الحمد لله", "ركبة", "ضهر", "كتف", "حاجة تانية"], multi: true, required: true },
+    { key: "painNow", label: "في ألم حالياً وانت بتتحرك؟", type: "chips", options: ["لا", "ألم خفيف بيروح", "ألم موجود على طول"], required: true },
+    { key: "doctor", label: "دكتور قالك حاجة عن التمرين؟", type: "chips", options: ["لا", "أيوه، تمرين خفيف بس", "أيوه، ممنوع حاجات معينة"] }
+  ]},
+  { title: "حياتك اليومية", desc: "النوم والضغط بيفرقوا في النتيجة زي التمرين بالظبط.", fields: [
+    { key: "sleep", label: "بتنام كام ساعة؟", type: "chips", options: ["أقل من ٦", "٦-٧", "٧-٨", "أكتر من ٨"], required: true },
+    { key: "stress", label: "مستوى الضغط في حياتك", type: "chips", options: ["هادي", "متوسط", "ضغط عالي"], required: true },
+    { key: "job", label: "شغلك طبيعته إيه؟", type: "chips", options: ["قاعد على مكتب", "حركة متوسطة", "شغل بدني تقيل"], required: true }
+  ]},
+  { title: "أكلك", desc: "العضل بيتبني في المطبخ زي ما بيتبني في الجيم.", fields: [
+    { key: "meals", label: "بتاكل كام وجبة في اليوم؟", type: "chips", options: ["وجبة أو اتنين", "٣ وجبات", "٤ وجبات أو أكتر"], required: true },
+    { key: "protein", label: "البروتين في أكلك (لحوم/بيض/ألبان)", type: "chips", options: ["قليل", "متوسط", "كويس كل يوم"], required: true },
+    { key: "dietStyle", label: "عندك نظام أكل معين؟", type: "chips", options: ["باكل كل حاجة", "نباتي", "بقلل سكريات ودهون"] }
+  ]},
+  { title: "وقتك ومكانك", desc: "خطة تناسب يومك فعلاً، مش خطة مثالية على الورق.", fields: [
+    { key: "days", label: "تقدر تتمرن كام يوم في الأسبوع؟", type: "chips", options: ["يومين", "٣ أيام", "٤ أيام", "٥ أيام", "٦ أيام"], required: true },
+    { key: "minutes", label: "التمرين الواحد قد إيه؟", type: "chips", options: ["٣٠ دقيقة", "٤٥ دقيقة", "ساعة", "ساعة ونص"], required: true },
+    { key: "place", label: "هتتمرن فين؟", type: "chips", options: ["جيم", "البيت", "الاتنين"], required: true },
+    { key: "equipment", label: "الأدوات المتاحة", type: "chips", options: ["كل حاجة في الجيم", "دمبل بس", "حبل مقاومة", "وزن الجسم بس"] }
+  ]},
+  { title: "حماسك والعقبات", desc: "عشان البرنامج يساعدك تعدي الأيام الصعبة.", fields: [
+    { key: "motivation", label: "إيه أكتر حاجة محمساك؟", type: "chips", options: ["شكلي يتحسن", "صحتي وقوتي", "ثقتي في نفسي", "رياضة معينة"], required: true },
+    { key: "obstacles", label: "إيه اللي بيوقفك عادة؟", type: "chips", options: ["الوقت", "الكسل", "الأكل", "الإصابات", "الملل"], multi: true }
+  ]}
+];
+let assessStep = 0;
+function daysPerWeek() {
+  const map = { "يومين": 2, "٣ أيام": 3, "٤ أيام": 4, "٥ أيام": 5, "٦ أيام": 6 };
+  return map[state.assessment.days] || 4;
+}
+function calcTargets() {
+  const a = state.assessment;
+  const w = Number(a.weight) || 75, h = Number(a.height) || 175, age = Number(a.age) || 30;
+  const bmr = Math.round(10 * w + 6.25 * h - 5 * age + (a.gender === "أنثى" ? -161 : 5));
+  const jobFactor = a.job === "شغل بدني تقيل" ? 1.55 : a.job === "حركة متوسطة" ? 1.4 : 1.25;
+  const tdee = Math.round(bmr * (jobFactor + daysPerWeek() * 0.04));
+  let calories = tdee, note = "سعرات تثبيت تقريبية";
+  if (a.goal === "أبني عضل") { calories = tdee + 300; note = "فائض بسيط لبناء العضل من غير دهون زيادة"; }
+  if (a.goal === "أخس دهون") { calories = tdee - 450; note = "عجز معتدل لخسارة دهون مع الحفاظ على العضل"; }
+  if (a.goal === "أبني عضل وأخس مع بعض") { calories = tdee - 100; note = "قريب من التثبيت: بروتين عالي وتمرين قوي"; }
+  const protein = Math.round(w * (a.goal === "أخس دهون" ? 2.2 : 2.0));
+  let intensity = "متوسطة ومتدرجة";
+  if (a.experience === "متقدم" && a.painNow === "لا") intensity = "عالية مع زيادة تدريجية";
+  if (a.painNow === "ألم موجود على طول" || a.doctor === "أيوه، تمرين خفيف بس") intensity = "خفيفة وآمنة لحد ما الألم يهدى";
+  if (a.sleep === "أقل من ٦" || a.stress === "ضغط عالي") intensity += " — وهنراعي نومك وضغطك في كل تمرين";
+  return { bmr, tdee, calories, note, protein, intensity };
+}
+function healthWarnings() {
+  const a = state.assessment, out = [];
+  if (a.painNow === "ألم موجود على طول") out.push("عندك ألم موجود على طول: هنبدأ خفيف، وأي تمرين يزود الألم وقفه فوراً واستشير دكتور.");
+  if (a.doctor === "أيوه، ممنوع حاجات معينة") out.push("التزم بتعليمات دكتورك قبل أي حاجة في البرنامج.");
+  if (Array.isArray(a.injuries) && a.injuries.includes("ركبة")) out.push("ركبتك: هنفضل تمارين رجلين بمدى مريح ونتجنب النزول العميق المؤلم.");
+  if (Array.isArray(a.injuries) && a.injuries.includes("ضهر")) out.push("ضهرك: خليك حذر في الديدليفت والتجديف، وشد بطنك في كل عدة.");
+  if (Array.isArray(a.injuries) && a.injuries.includes("كتف")) out.push("كتفك: تجنب الضغط ورا الرقبة، وخلي المدى من غير ألم.");
+  if (a.sleep === "أقل من ٦") out.push("نومك قليل: ده هيبطأ الاستشفاء. حاول تزود ساعة نوم، هتفرق أكتر من أي مكمل.");
+  if (a.protein === "قليل") out.push("بروتينك قليل: من غير بروتين كفاية العضل مش هيتبني مهما اتمرنت.");
+  return out;
+}
+function startWeight(ex) {
+  const a = state.assessment;
+  const w = Number(a.weight) || 75;
+  let f = ex.factor;
+  if (a.experience === "مبتدئ خالص") f *= 0.55;
+  else if (a.experience === "اتمرنت قبل كده ورجعت") f *= 0.75;
+  else if (a.experience === "متقدم") f *= 1.25;
+  if (a.gender === "أنثى") f *= 0.65;
+  if (a.painNow && a.painNow !== "لا") f *= 0.7;
+  return Math.max(0, Math.round(w * f / 2.5) * 2.5);
+}
+
+/* ============ الخطة الأسبوعية: مصدر واحد للحقيقة ============ */
+const SPLITS = {
+  2: [["جسم كامل أ", ["chest", "back", "legs", "shoulders"]], ["جسم كامل ب", ["legs", "back", "chest", "arms"]]],
+  3: [["دفع: صدر وكتف وترايسبس", ["chest", "shoulders", "arms"]], ["سحب: ضهر وبايسبس وترابيس", ["back", "traps", "arms"]], ["رجلين وبطن", ["legs", "abs"]]],
+  4: [["علوي أ: صدر وضهر", ["chest", "back", "shoulders"]], ["سفلي أ: رجلين وبطن", ["legs", "abs"]], ["علوي ب: كتف ودراع", ["shoulders", "arms", "traps"]], ["سفلي ب: رجلين وضهر", ["legs", "back"]]],
+  5: [["دفع: صدر وكتف", ["chest", "shoulders"]], ["سحب: ضهر وترابيس", ["back", "traps"]], ["رجلين", ["legs"]], ["علوي: صدر وضهر ودراع", ["chest", "back", "arms"]], ["دراع وبطن", ["arms", "abs"]]],
+  6: [["دفع أ", ["chest", "shoulders", "arms"]], ["سحب أ", ["back", "traps", "arms"]], ["رجلين أ", ["legs", "abs"]], ["دفع ب", ["shoulders", "chest", "arms"]], ["سحب ب", ["back", "arms"]], ["رجلين ب", ["legs", "traps"]]]
+};
+const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+function exercisesForMuscles(muscles, limit) {
+  const homeOnly = state.assessment.place === "البيت" && state.assessment.equipment === "وزن الجسم بس";
+  const per = muscles.length >= 3 ? 2 : 3;
+  let out = [];
+  muscles.forEach((m) => {
+    let list = exByMuscle(m);
+    if (homeOnly) list = list.filter((e) => e.equip === "body").concat(list.filter((e) => e.equip !== "body"));
+    out = out.concat(list.slice(0, per));
+  });
+  return out.slice(0, limit || 8);
+}
+function getWeeklyPlan() {
+  const days = daysPerWeek();
+  const split = SPLITS[days] || SPLITS[4];
+  // أيام التمرين موزعة على الأسبوع بداية من السبت
+  const patterns = { 2: [6, 2], 3: [6, 1, 3], 4: [6, 0, 2, 4], 5: [6, 0, 1, 3, 4], 6: [6, 0, 1, 2, 3, 4] };
+  const pattern = patterns[days] || patterns[4];
+  return DAY_NAMES.map((name, i) => {
+    const idx = pattern.indexOf(i);
+    if (idx === -1) return { day: name, dayIndex: i, rest: true, title: "راحة واستشفاء", muscles: [], exercises: [] };
+    const [title, muscles] = split[idx % split.length];
+    return { day: name, dayIndex: i, rest: false, title, muscles, exercises: exercisesForMuscles(muscles) };
+  });
+}
+function todayPlan() {
+  const plan = getWeeklyPlan();
+  const dow = new Date().getDay();
+  // الأسبوع بيبدأ السبت في العرض، لكن dayIndex هو يوم JS الحقيقي
+  return plan.find((d) => d.dayIndex === dow) || plan[0];
+}
+function readinessFactor() {
+  const r = state.readiness[todayKey()];
+  if (!r) return { factor: 1, label: "لسه معملتش تشيك الجاهزية النهاردة" };
+  const score = (Number(r.sleep) + (6 - Number(r.soreness)) + Number(r.energy)) / 3; // 1..5
+  if (score >= 4) return { factor: 1.05, label: "جاهزيتك عالية: زوّد سنة صغيرة لو آخر مجموعة سهلة" };
+  if (score >= 3) return { factor: 1, label: "جاهزية طبيعية: امشِ على الخطة" };
+  if (score >= 2) return { factor: 0.9, label: "جاهزية قليلة: خفف الأوزان ١٠٪ وركز على الأداء" };
+  return { factor: 0.8, label: "جسمك تعبان: تمرين خفيف أو راحة، النوم أهم النهاردة" };
+}
+function lastLog(exId) {
+  const logs = state.logs.filter((l) => l.exId === exId);
+  return logs.length ? logs[logs.length - 1] : null;
+}
+function suggestedWeight(ex) {
+  const last = lastLog(ex.id);
+  const base = last ? Number(last.weight) : startWeight(ex);
+  let next = base, why = last ? "نفس وزن آخر مرة" : "وزن بداية مقترح من تقييمك";
+  if (last && Number(last.rpe) <= 8 && Number(last.reps) >= 8) { next = base + 2.5; why = "آخر مرة كانت سهلة نسبياً (RPE " + last.rpe + "): زوّد ٢.٥ كجم"; }
+  else if (last && Number(last.rpe) >= 10) { next = Math.max(0, base - 2.5); why = "آخر مرة وصلت لآخرك: خفف ٢.٥ كجم وابنِ من جديد"; }
+  const rf = readinessFactor().factor;
+  next = Math.round(next * rf / 2.5) * 2.5;
+  if (rf !== 1) why += " — متعدل حسب جاهزيتك النهاردة";
+  return { weight: next, why, last };
+}
+function muscleFreshness() {
+  const now = Date.now();
+  const out = {};
+  Object.keys(MUSCLES).forEach((m) => {
+    let lastTime = 0;
+    state.sessions.forEach((s) => {
+      if ((s.muscles || []).includes(m)) lastTime = Math.max(lastTime, new Date(s.date).getTime());
+    });
+    if (!lastTime) { out[m] = { pct: 100, label: "جاهزة تماماً", cls: "good" }; return; }
+    const hours = (now - lastTime) / 36e5;
+    const pct = Math.min(100, Math.round(hours / 72 * 100));
+    out[m] = pct >= 85 ? { pct, label: "جاهزة", cls: "good" }
+      : pct >= 55 ? { pct, label: "بتستشفى", cls: "warn" }
+      : { pct, label: "لسه تعبانة", cls: "bad" };
+  });
+  return out;
+}
+function weeklySetsByMuscle() {
+  const weekAgo = Date.now() - 7 * 864e5;
+  const counts = {};
+  Object.keys(MUSCLES).forEach((m) => { counts[m] = 0; });
+  state.logs.forEach((l) => {
+    if (new Date(l.date).getTime() >= weekAgo) {
+      const ex = exById(l.exId);
+      if (ex) counts[ex.muscle]++;
+    }
+  });
+  return counts;
+}
+const VOLUME_LANDMARKS = { // MEV / MAV / MRV مجموعات أسبوعياً تقريبية
+  chest: [8, 16, 22], back: [10, 18, 25], legs: [8, 16, 22],
+  shoulders: [8, 18, 26], arms: [6, 16, 24], traps: [4, 12, 18], abs: [4, 14, 20]
+};
+function plateauNote() {
+  const recent = state.sessions.filter((s) => Date.now() - new Date(s.date).getTime() < 28 * 864e5);
+  if (recent.length >= 16) return "اتمرنت كتير آخر ٤ أسابيع. أسبوع تخفيف (Deload) بأوزان ٦٠٪ هيخليك ترجع أقوى.";
+  const prDates = Object.values(state.prs).map((p) => new Date(p.date).getTime());
+  if (state.sessions.length >= 8 && prDates.length && Date.now() - Math.max.apply(null, prDates) > 35 * 864e5)
+    return "مفيش رقم قياسي جديد من أكتر من شهر: جرّب تزود مجموعة، أو تغير ترتيب التمارين، أو تراجع أكلك ونومك.";
+  return "مفيش علامات إجهاد زائد دلوقتي. كمّل زيادة تدريجية صغيرة كل أسبوع.";
+}
+
+/* ============ الشاشات ============ */
+function googleIcon() {
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.4 44 30.2 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+}
+function viewAuth() {
+  const pending = !CONFIGURED;
+  return '<main class="auth-wrap"><section class="glass auth-card">' +
+    '<img class="logo" src="icons/icon.svg" alt="شعار برنامج اللياقة والرياضة">' +
+    "<h1>برنامج اللياقة والرياضة</h1>" +
+    '<p class="muted">برنامجك الشخصي من <strong>Egy Cloud</strong><br>بيتعلم عنك الأول، وبعدين يبني تمرينك على مقاسك.</p>' +
+    (pending
+      ? '<div class="notice">تسجيل الدخول بجوجل لسه بيجهز.<br>تقدر تجرب البرنامج كامل دلوقتي من غير حساب، وبياناتك هتتحفظ على جهازك.</div>'
+      : '<p>سجّل دخولك بجوجل عشان بياناتك تتزامن وتفضل معاك على أي جهاز.</p>') +
+    '<button class="btn google-btn" data-action="google-login" ' + (pending ? "disabled" : "") + ">" +
+    googleIcon() + " الدخول بجوجل</button>" +
+    (pending
+      ? '<div class="btn-row"><button class="btn btn-primary btn-block" data-action="preview">جرّب من غير حساب</button></div>'
+      : "") +
+    '<p class="small muted">بالدخول إنت موافق على <a href="privacy.html">سياسة الخصوصية</a>.</p>' +
+    "</section></main>";
+}
+
+function fieldHTML(f) {
+  const val = state.assessment[f.key];
+  if (f.type === "chips") {
+    const selected = f.multi ? (Array.isArray(val) ? val : []) : [val];
+    return '<div class="field"><span style="font-weight:700;display:block;margin:14px 0 6px">' + esc(f.label) +
+      (f.multi ? ' <span class="muted small">(اختار أكتر من واحدة)</span>' : "") + '</span><div class="chips">' +
+      f.options.map((o) => chip(selected.includes(o), o, 'data-assess="' + f.key + '" data-value="' + esc(o) + '" data-multi="' + (f.multi ? "1" : "") + '"')).join("") +
+      "</div></div>";
+  }
+  return '<label class="field"><span>' + esc(f.label) + "</span>" +
+    '<input type="' + f.type + '" data-assess-input="' + f.key + '" value="' + esc(val == null ? "" : val) + '"' +
+    (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : "") +
+    (f.min ? ' min="' + f.min + '"' : "") + (f.max ? ' max="' + f.max + '"' : "") +
+    (f.type === "number" ? ' inputmode="decimal"' : "") + "></label>";
+}
+function stepValid(step) {
+  return step.fields.every((f) => {
+    if (!f.required) return true;
+    const v = state.assessment[f.key];
+    if (f.multi) return Array.isArray(v) && v.length > 0;
+    if (f.type === "number") return Number(v) >= (f.min || 0) && Number(v) <= (f.max || 9999);
+    return v != null && String(v).trim() !== "";
+  });
+}
+function viewAssessment() {
+  const step = ASSESS_STEPS[assessStep];
+  const pct = Math.round((assessStep + 1) / ASSESS_STEPS.length * 100);
+  return '<main class="page no-nav">' + topbar("التقييم — خطوة " + (assessStep + 1) + " من " + ASSESS_STEPS.length, assessStep > 0) +
+    '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+    '<section class="glass card"><h2>' + esc(step.title) + '</h2><p class="muted">' + esc(step.desc) + "</p>" +
+    step.fields.map(fieldHTML).join("") +
+    '<div class="btn-row">' +
+    (assessStep > 0 ? '<button class="btn btn-ghost" data-action="assess-back">→ اللي قبلها</button>' : "") +
+    '<button class="btn btn-primary" data-action="assess-next" ' + (stepValid(step) ? "" : "disabled") + ">" +
+    (assessStep === ASSESS_STEPS.length - 1 ? "خلصنا — شوف البرنامج اتعلم إيه عنك" : "التالي ←") + "</button></div>" +
+    '<p class="small muted center">اختيارك بيبان عليه «ده اختيارك» ✓ — تقدر تغيّره في أي وقت.</p>' +
+    "</section></main>";
+}
+function viewSummary() {
+  const a = state.assessment, t = calcTargets(), warns = healthWarnings();
+  return page("البرنامج اتعلم عنك",
+    '<section class="glass card"><h2>دي صورتك يا ' + esc(a.name || "بطل") + " 👋</h2>" +
+    "<p>هدفك: <strong>" + esc(a.goal || "") + "</strong> — جسم " + esc(a.targetBody || "") +
+    " خلال " + esc(a.timeframe || "") + ". هتتمرن <strong>" + daysPerWeek() + " أيام</strong> في الأسبوع في " +
+    esc(a.place || "") + "، وخبرتك: " + esc(a.experience || "") + ".</p>" +
+    '<div class="stat-grid">' +
+    '<div class="stat"><span class="num">' + fmt(t.calories) + '</span><span class="lbl">سعرة يومياً تقريباً</span></div>' +
+    '<div class="stat"><span class="num">' + fmt(t.protein) + ' جم</span><span class="lbl">بروتين يومياً</span></div>' +
+    '<div class="stat"><span class="num">' + fmt(t.tdee) + '</span><span class="lbl">سعرات الحرق اليومي</span></div>' +
+    "</div>" +
+    "<p>" + esc(t.note) + ".</p><p>شدة التمرين المناسبة ليك: <strong>" + esc(t.intensity) + "</strong>.</p>" +
+    (Array.isArray(a.targetMuscles) && a.targetMuscles.length
+      ? "<p>تركيزك على: <strong>" + esc(a.targetMuscles.join("، ")) + "</strong> — هنزود حجمها في الخطة.</p>" : "") +
+    warns.map((w) => '<div class="notice">' + esc(w) + "</div>").join("") +
+    '<div class="btn-row"><button class="btn btn-ghost" data-action="redo-assessment">عدّل إجاباتي</button>' +
+    '<button class="btn btn-primary" data-action="finish-assessment">تمام، ابدأ التمرين ←</button></div>' +
+    "</section>", { nav: "today" });
+}
+
+function programLabel() {
+  const p = state.program;
+  if (!p) return "";
+  if (p.type === "today") return "تمرين النهاردة بس";
+  if (p.type === "duration") return "برنامج " + ({ 1: "شهر", 2: "شهرين", 3: "٣ شهور", 6: "٦ شهور", 12: "سنة" }[p.months] || p.months + " شهر");
+  if (p.type === "muscle") return "تركيز على " + (MUSCLES[p.muscle] || p.muscle);
+  return "";
+}
+function viewHome() {
+  const a = state.assessment;
+  const p = state.program;
+  return page("أهلاً " + (a.name || "بيك"),
+    '<section class="glass card"><h2>عايز تعمل إيه النهاردة؟</h2>' +
+    '<p class="muted">اختار واحدة، وهنكمل معاك من هناك. اختيارك بيبان عليه «ده اختيارك».</p>' +
+    choiceCard(p && p.type === "today", "🏋️ تمرين النهاردة بس", "تمرين واحد جاهز على مقاسك من خطتك الأسبوعية", 'data-action="choose-today"') +
+    choiceCard(p && p.type === "duration", "📅 برنامج تدريب بمدة", "شهر، شهرين، ٣، ٦ شهور أو سنة — خطة كاملة بهدف واضح", 'data-action="choose-duration"') +
+    choiceCard(p && p.type === "muscle", "🎯 أدرّب عضلة معينة", "اختار عضلة وهنعملها تمرين مركز النهاردة", 'data-action="choose-muscle"') +
+    (p ? '<div class="notice ok">برنامجك الحالي: <strong>' + esc(programLabel()) + "</strong> — من " + esc((p.startedAt || "").slice(0, 10)) + "</div>" +
+      '<div class="btn-row"><button class="btn btn-primary" data-action="go-today">كمّل تمرين النهاردة ←</button>' +
+      '<button class="btn btn-danger" data-action="cancel-program">إلغاء البرنامج</button></div>' : "") +
+    "</section>" +
+    '<section class="glass card"><h3>نتيجة بعد قد إيه؟</h3>' +
+    '<p class="muted">اختار العضلات والمدة، وهنقولك بصراحة إيه الممكن وإيه الذكي.</p>' +
+    '<button class="btn btn-ghost btn-block" data-nav="timeline">شوف التوقعات الصريحة ←</button></section>',
+    { nav: "today", back: false });
+}
+function viewDuration() {
+  const p = state.program;
+  const opts = [
+    [1, "شهر واحد", "بداية وملحوظة في القوة والنشاط"],
+    [2, "شهرين", "فرق واضح في الشكل لو التزمت"],
+    [3, "٣ شهور", "تحول حقيقي يتشاف في الصور"],
+    [6, "٦ شهور", "أقصى كتلة عضلية ممكنة في المدة دي"],
+    [12, "سنة كاملة", "جسم جديد فعلاً، عادة مدى الحياة"]
+  ];
+  return page("برنامج بمدة",
+    '<section class="glass card"><h2>عايز البرنامج قد إيه؟</h2>' +
+    opts.map(([m, label, sub]) => choiceCard(p && p.type === "duration" && p.months === m, label, sub, 'data-action="set-duration" data-months="' + m + '"')).join("") +
+    '<p class="muted small">الخطة الأسبوعية هتفضل واحدة، والمدة بتحدد هدفك ومتابعتك وموعد إعادة التقييم.</p></section>',
+    { nav: "today" });
+}
+function viewMuscleChoice() {
+  const p = state.program;
+  const fresh = muscleFreshness();
+  return page("أدرّب عضلة معينة",
+    '<section class="glass card"><h2>اختار العضلة</h2>' +
+    Object.keys(MUSCLES).map((m) => choiceCard(
+      p && p.type === "muscle" && p.muscle === m,
+      MUSCLES[m], "الاستشفاء: " + fresh[m].label + " (" + fresh[m].pct + "٪) — " + exByMuscle(m).length + " تمارين",
+      'data-action="set-muscle" data-muscle="' + m + '"')).join("") +
+    "</section>", { nav: "today" });
+}
+
+function readinessCard() {
+  const r = state.readiness[todayKey()] || { sleep: 3, soreness: 2, energy: 3 };
+  const done = Boolean(state.readiness[todayKey()]);
+  const slider = (key, label, low, high) =>
+    '<label class="field"><span>' + label + ': <strong id="rd-' + key + '-val">' + r[key] + "</strong> من ٥</span>" +
+    '<input type="range" min="1" max="5" step="1" value="' + r[key] + '" data-readiness="' + key + '">' +
+    '<span class="small muted">' + low + " ←→ " + high + "</span></label>";
+  return '<section class="glass card"><h3>جاهزيتك النهاردة ' + (done ? '<span class="pill good">اتسجلت ✓</span>' : "") + "</h3>" +
+    slider("sleep", "نومك امبارح", "وحش", "ممتاز") +
+    slider("soreness", "وجع العضلات", "مفيش", "وجع جامد") +
+    slider("energy", "طاقتك", "فاصل", "مولع") +
+    "<p><strong>" + esc(readinessFactor().label) + "</strong></p>" +
+    '<button class="btn btn-ghost btn-block" data-action="save-readiness">احفظ الجاهزية وعدّل الأوزان</button></section>';
+}
+function exerciseRow(ex, i) {
+  const s = suggestedWeight(ex);
+  return '<div class="row-item"><span class="pill">' + (i + 1) + '</span><div class="grow">' +
+    "<strong>" + esc(ex.name) + "</strong><br><span class=\"small muted\">" + MUSCLES[ex.muscle] + " — " +
+    ex.sets + " مجموعات × " + esc(ex.reps) + " عدة — إيقاع " + esc(ex.tempo) + "</span><br>" +
+    '<span class="small">الوزن المقترح: <strong>' + (s.weight > 0 ? s.weight + " كجم" : "وزن الجسم") + "</strong> — " + esc(s.why) + "</span></div>" +
+    '<button class="btn btn-ghost" data-action="open-exercise" data-id="' + ex.id + '">شوفه</button></div>';
+}
+function currentWorkout() {
+  const p = state.program;
+  if (p && p.type === "muscle") {
+    return { title: "تمرين " + MUSCLES[p.muscle], muscles: [p.muscle], exercises: exByMuscle(p.muscle).slice(0, 6), rest: false };
+  }
+  const t = todayPlan();
+  return t;
+}
+function viewToday() {
+  const w = currentWorkout();
+  const doneToday = state.sessions.some((s) => s.date.slice(0, 10) === todayKey());
+  let body = readinessCard();
+  if (w.rest) {
+    body += '<section class="glass card center"><h2>النهاردة راحة 🌙</h2>' +
+      '<p>العضل بيكبر في الراحة مش في التمرين. امشِ، اشرب مية، ونام كويس.</p>' +
+      '<div class="btn-row"><button class="btn btn-ghost" data-nav="swimming">سباحة خفيفة</button>' +
+      '<button class="btn btn-primary" data-action="choose-muscle">عايز أتمرن برضه</button></div></section>';
+  } else {
+    body += '<section class="glass card"><h2>' + esc(w.title) + "</h2>" +
+      '<p class="muted">' + w.muscles.map((m) => MUSCLES[m]).join(" + ") + " — " + w.exercises.length + " تمارين" +
+      (state.program ? " — " + esc(programLabel()) : "") + "</p>" +
+      (doneToday ? '<div class="notice ok">خلصت تمرين النهاردة ✓ — أحسنت. تقدر تعمل تمرين إضافي خفيف لو حابب.</div>' : "") +
+      w.exercises.map(exerciseRow).join("") +
+      '<div class="btn-row"><button class="btn btn-primary" data-action="start-session">ابدأ التمرين ←</button>' +
+      '<button class="btn btn-danger" data-action="cancel-workout">إلغاء تمرين النهاردة</button></div></section>';
+  }
+  body += '<section class="glass card"><h3>اختيارات تانية</h3><div class="btn-row">' +
+    '<button class="btn btn-ghost" data-nav="home">تغيير اختيار النهاردة</button>' +
+    '<button class="btn btn-ghost" data-nav="library">مكتبة التمارين</button></div></section>';
+  return page("اليوم", body, { nav: "today", back: false });
+}
+function viewWeek() {
+  const plan = getWeeklyPlan();
+  const dow = new Date().getDay();
+  // ترتيب العرض من السبت
+  const ordered = [6, 0, 1, 2, 3, 4, 5].map((i) => plan.find((d) => d.dayIndex === i));
+  return page("أسبوعي",
+    '<section class="glass card"><h2>خطتك الأسبوعية</h2>' +
+    '<p class="muted">' + daysPerWeek() + " أيام تمرين — دي نفس الخطة اللي بيتبني عليها تمرين كل يوم.</p>" +
+    ordered.map((d) =>
+      '<div class="row-item"><div class="grow"><strong>' + d.day + "</strong>" +
+      (d.dayIndex === dow ? ' <span class="pill good">النهاردة</span>' : "") + "<br>" +
+      '<span class="small muted">' + esc(d.title) +
+      (d.rest ? "" : " — " + d.exercises.map((e) => e.name).join("، ")) + "</span></div>" +
+      (d.rest ? '<span class="pill">راحة</span>' : '<span class="pill">' + d.exercises.length + " تمارين</span>") +
+      "</div>").join("") +
+    '<div class="btn-row"><button class="btn btn-ghost" data-action="redo-assessment">غيّر أيام تمريني</button></div></section>' +
+    recoveryCard(),
+    { nav: "week", back: false });
+}
+function recoveryCard() {
+  const fresh = muscleFreshness();
+  return '<section class="glass card"><h3>خريطة الاستشفاء</h3>' +
+    Object.keys(MUSCLES).map((m) =>
+      '<div class="row-item"><div class="grow"><strong>' + MUSCLES[m] + '</strong> <span class="pill ' + fresh[m].cls + '">' + fresh[m].label + "</span>" +
+      '<div class="bar-track" style="margin-top:6px"><div class="bar-fill ' + fresh[m].cls + '" style="width:' + fresh[m].pct + '%"></div></div></div>' +
+      "<strong>" + fresh[m].pct + "٪</strong></div>").join("") +
+    '<p class="small muted">العضلة بتحتاج حوالي ٤٨-٧٢ ساعة عشان تستشفى بالكامل بعد تمرين تقيل.</p></section>';
+}
+
+/* ============ نتيجة بعد قد إيه؟ ============ */
+let timelineSel = { muscles: [], months: 3 };
+function timelineVerdict() {
+  const a = state.assessment;
+  const m = timelineSel.months;
+  const beginner = a.experience === "مبتدئ خالص" || a.experience === "اتمرنت قبل كده ورجعت";
+  const rate = beginner ? 0.9 : a.experience === "متقدم" ? 0.25 : 0.5; // كجم عضل شهرياً تقريبياً
+  const gain = (rate * m).toFixed(1);
+  const warns = healthWarnings();
+  let verdict, smart;
+  if (m === 1) {
+    verdict = "في شهر: قوتك هتزيد بشكل ملحوظ ونشاطك هيتغير، والشكل هيبدأ يبان سنة صغيرة خصوصاً لو مبتدئ. عضل صافي حوالي " + gain + " كجم لو أكلك ونومك مظبوطين.";
+    smart = "الاختيار الذكي لشهر: ركز على تعلم الأداء الصحيح وزيادة الأوزان تدريجياً، ومتستناش تحول شكلي كبير.";
+  } else if (m === 3) {
+    verdict = "في ٣ شهور: ده أول تحول حقيقي يتشاف في الصور والهدوم. عضل صافي تقريبي " + gain + " كجم، مع فرق واضح في القوة.";
+    smart = "الاختيار الذكي: ٣ شهور التزام كامل بالخطة والأكل — دي المدة اللي بتفرق فعلاً.";
+  } else if (m === 6) {
+    verdict = "في ٦ شهور: أقصى كتلة عضلية ممكنة في المدة دي حوالي " + gain + " كجم عضل صافي للمبتدئ الملتزم، وأقل للمتقدم. الناس هتلاحظ الفرق من غير ما تقول.";
+    smart = "الاختيار الذكي: ٦ شهور مع إعادة تقييم كل ٣ شهور وتعديل السعرات حسب وزنك.";
+  } else {
+    verdict = "في سنة: جسم مختلف فعلاً. العضل الصافي ممكن يوصل " + gain + " كجم في أول سنة للمبتدئ، وبعدها المعدل بيهدى وده طبيعي.";
+    smart = "الاختيار الذكي لسنة: فكر فيها كعادة حياة، وقسمها مراحل ٣ شهور عشان متملش.";
+  }
+  if (a.goal === "أخس دهون") verdict += " وبما إن هدفك خسارة دهون، الميزان ممكن ينزل ٢-٤ كجم شهرياً بشكل صحي مع الحفاظ على عضلك بالبروتين العالي.";
+  return { verdict, smart, warns };
+}
+function viewTimeline() {
+  const opts = [
+    [1, "شهر — نتيجة ملحوظة", "قوة ونشاط وبداية فرق في الشكل"],
+    [3, "٣ شهور — تحول حقيقي", "الفرق يتشاف في الصور والهدوم"],
+    [6, "٦ شهور — أقصى كتلة", "أكبر عضل ممكن في المدة دي"],
+    [12, "سنة — جسم جديد", "عادة حياة ونتيجة تدوم"]
+  ];
+  const v = timelineVerdict();
+  return page("نتيجة بعد قد إيه؟",
+    '<section class="glass card"><h2>عايز تكبر إيه؟</h2><div class="chips">' +
+    ["الدراع كله", "الترابيس", "الصدر", "الكتف", "الضهر", "الرجلين", "البطن", "الجسم كله"].map((m) =>
+      chip(timelineSel.muscles.includes(m), m, 'data-action="timeline-muscle" data-value="' + m + '"')).join("") +
+    "</div><h2>في قد إيه؟</h2>" +
+    opts.map(([m, label, sub]) => choiceCard(timelineSel.months === m, label, sub, 'data-action="timeline-months" data-months="' + m + '"')).join("") +
+    '<div class="notice ok"><strong>الحكم الصريح' +
+    (timelineSel.muscles.length ? " على " + esc(timelineSel.muscles.join(" و")) : "") + ":</strong><br>" + esc(v.verdict) + "</div>" +
+    "<p><strong>" + esc(v.smart) + "</strong></p>" +
+    v.warns.map((w) => '<div class="notice">' + esc(w) + "</div>").join("") +
+    '<p class="small muted">الأرقام دي تقديرات واقعية من معدلات بناء العضل المعروفة، مش وعود تسويقية. نتيجتك الفعلية بتتوقف على التزامك وأكلك ونومك.</p>' +
+    '<div class="btn-row"><button class="btn btn-primary" data-action="timeline-start">ابدأ برنامج ' +
+    ({ 1: "شهر", 3: "٣ شهور", 6: "٦ شهور", 12: "سنة" }[timelineSel.months]) + " ←</button></div></section>",
+    { nav: "today" });
+}
+
+/* ============ مكتبة التمارين وتفاصيل التمرين ============ */
+let libFilter = "all";
+let figState = { playing: true, speed: 1 };
+function figureBlock(ex) {
+  const phases = phaseText(ex);
+  return '<div class="figure-wrap">' + figureSVG(ex, figState.playing, figState.speed) + "</div>" +
+    '<div class="figure-controls">' +
+    '<button class="btn btn-ghost" data-action="fig-toggle">' + (figState.playing ? "⏸ إيقاف" : "▶ تشغيل") + "</button>" +
+    [0.5, 1, 1.5].map((s) => '<button class="btn ' + (figState.speed === s ? "btn-primary" : "btn-ghost") +
+      '" data-action="fig-speed" data-speed="' + s + '">' + s + "×</button>").join("") +
+    "</div>" +
+    '<div class="phase-box"><div class="phase">١) ' + esc(phases[0]) + '</div><div class="phase">٢) ' + esc(phases[1]) + "</div>" +
+    '<p style="margin:.5em 0 0">الإيقاع: <strong>' + esc(ex.tempo) + "</strong> (نزول-ثبات-طلوع بالثواني) — اتنفس: شهيق وانت نازل، وزفير وانت بتبذل المجهود.</p></div>";
+}
+function viewLibrary() {
+  const list = libFilter === "all" ? EXERCISES : exByMuscle(libFilter);
+  return page("مكتبة التمارين",
+    '<section class="glass card"><h2>' + EXERCISES.length + ' تمرين برسوم متحركة</h2><div class="chips">' +
+    chip(libFilter === "all", "الكل", 'data-action="lib-filter" data-muscle="all"') +
+    Object.keys(MUSCLES).map((m) => chip(libFilter === m, MUSCLES[m], 'data-action="lib-filter" data-muscle="' + m + '"')).join("") +
+    "</div>" + list.map(exerciseRow).join("") + "</section>",
+    { nav: "more" });
+}
+function viewExercise(id) {
+  const ex = exById(id);
+  if (!ex) return viewLibrary();
+  const s = suggestedWeight(ex);
+  const pr = state.prs[ex.id];
+  return page(ex.name,
+    '<section class="glass card"><h2>' + esc(ex.name) + '</h2>' +
+    '<p><span class="pill">' + MUSCLES[ex.muscle] + '</span> <span class="pill">' +
+    ({ barbell: "بار", dumbbell: "دمبل", cable: "كابل", machine: "جهاز", body: "وزن الجسم" }[ex.equip]) + "</span> " +
+    '<span class="pill">' + ex.sets + " × " + esc(ex.reps) + "</span></p>" +
+    figureBlock(ex) +
+    "<p><strong>نصيحة الأداء:</strong> " + esc(ex.tip) + "</p>" +
+    "<p>الوزن المقترح ليك: <strong>" + (s.weight > 0 ? s.weight + " كجم" : "وزن الجسم") + "</strong> — " + esc(s.why) + "</p>" +
+    (s.last ? "<p>آخر مرة: " + s.last.weight + " كجم × " + s.last.reps + " عدة (RPE " + s.last.rpe + ") يوم " + esc(s.last.date.slice(0, 10)) + "</p>" : "") +
+    (pr ? "<p>🏆 رقمك القياسي: <strong>" + pr.weight + " كجم × " + pr.reps + "</strong> يوم " + esc(pr.date.slice(0, 10)) + "</p>" : "") +
+    '<div class="btn-row"><button class="btn btn-primary" data-action="start-single" data-id="' + ex.id + '">اتمرن التمرين ده ←</button></div>' +
+    "</section>", { nav: "more" });
+}
+
+/* ============ مشغّل التمرين ============ */
+let session = null; // {title, muscles, exercises, exIndex, setIndex, doneSets, startedAt}
+let restTimer = null;
+function startSession(workout) {
+  session = {
+    title: workout.title, muscles: workout.muscles.slice(),
+    exercises: workout.exercises.slice(), exIndex: 0, setIndex: 0,
+    doneSets: 0, startedAt: new Date().toISOString()
+  };
+  figState = { playing: true, speed: 1 };
+  navigate("session");
+}
+function viewSession() {
+  if (!session) return viewToday();
+  const ex = session.exercises[session.exIndex];
+  if (!ex) return viewSessionFeedback();
+  const s = suggestedWeight(ex);
+  const totalSets = session.exercises.reduce((n, e) => n + e.sets, 0);
+  const pct = Math.round(session.doneSets / totalSets * 100);
+  return page(session.title,
+    '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+    '<section class="glass card"><p class="muted">تمرين ' + (session.exIndex + 1) + " من " + session.exercises.length +
+    " — مجموعة " + (session.setIndex + 1) + " من " + ex.sets + "</p>" +
+    "<h2>" + esc(ex.name) + "</h2>" + figureBlock(ex) +
+    "<p><strong>نصيحة:</strong> " + esc(ex.tip) + "</p>" +
+    "<p>الهدف: <strong>" + esc(ex.reps) + " عدة</strong> — الوزن المقترح: <strong>" +
+    (s.weight > 0 ? s.weight + " كجم" : "وزن الجسم") + "</strong><br><span class=\"small muted\">" + esc(s.why) + "</span></p>" +
+    '<div class="set-log">' +
+    '<label class="field"><span>الوزن (كجم)</span><input type="number" id="set-weight" inputmode="decimal" step="2.5" value="' + s.weight + '"></label>' +
+    '<label class="field"><span>العدات</span><input type="number" id="set-reps" inputmode="numeric" value="10"></label>' +
+    '<label class="field"><span>المجهود RPE (١-١٠)</span><input type="number" id="set-rpe" inputmode="numeric" min="1" max="10" value="8"></label>' +
+    "</div>" +
+    '<div id="rest-box"></div>' +
+    '<div class="btn-row"><button class="btn btn-primary" data-action="log-set">سجّل المجموعة ✓</button></div>' +
+    '<div class="btn-row"><button class="btn btn-ghost" data-action="skip-exercise">تخطي التمرين</button>' +
+    '<button class="btn btn-danger" data-action="cancel-session">إلغاء التمرين</button></div>' +
+    "</section>", { nav: "today" });
+}
+function startRestTimer(seconds) {
+  const box = $("#rest-box");
+  if (!box) return;
+  clearInterval(restTimer);
+  let left = seconds;
+  const draw = () => {
+    box.innerHTML = '<div class="notice ok center">راحة بين المجموعات<div class="timer">' +
+      Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + "</div>" +
+      '<button class="btn btn-ghost" data-action="skip-rest">تخطي الراحة</button></div>';
+  };
+  draw();
+  restTimer = setInterval(() => {
+    left--;
+    if (left <= 0) { clearInterval(restTimer); box.innerHTML = '<div class="notice ok center"><strong>يلا، المجموعة الجاية 💪</strong></div>'; }
+    else draw();
+  }, 1000);
+}
+let feedback = { feeling: "", pain: "" };
+function viewSessionFeedback() {
+  return page("خلصت التمرين 🎉",
+    '<section class="glass card"><h2>أحسنت يا ' + esc(state.assessment.name || "بطل") + "!</h2>" +
+    "<p>سجلت " + (session ? session.doneSets : 0) + " مجموعة. قولنا حاسس بإيه عشان البرنامج يتعلم عنك:</p>" +
+    "<h3>إحساسك العام</h3><div class=\"chips\">" +
+    ["ممتاز ومولع", "كويس", "تعبان", "مجهد قوي"].map((f) => chip(feedback.feeling === f, f, 'data-action="fb-feeling" data-value="' + f + '"')).join("") +
+    "</div><h3>في ألم؟</h3><div class=\"chips\">" +
+    ["لا، مفيش ألم", "وجع عضلات طبيعي", "ألم في مفصل"].map((f) => chip(feedback.pain === f, f, 'data-action="fb-pain" data-value="' + f + '"')).join("") +
+    '</div><div class="btn-row"><button class="btn btn-primary" data-action="finish-session">احفظ وخلص ←</button></div></section>',
+    { nav: "today" });
+}
+function finishSession() {
+  if (!session) { navigate("today", null, false); render(); return; }
+  const insights = [];
+  if (feedback.pain === "ألم في مفصل") insights.push("سجلنا ألم مفصل بعد تمرين «" + session.title + "»: التمرين الجاي هنخفف الشدة، ولو الألم استمر استشير دكتور.");
+  if (feedback.feeling === "مجهد قوي") insights.push("حسيت بإجهاد قوي: هنراقب جاهزيتك ونومك قبل التمرين الجاي ونخفف لو لزم.");
+  if (feedback.feeling === "ممتاز ومولع") insights.push("طاقتك كانت ممتازة في «" + session.title + "»: جاهز لزيادة صغيرة في الأوزان المرة الجاية.");
+  if (feedback.pain === "لا، مفيش ألم" && feedback.feeling === "كويس") insights.push("تمرين «" + session.title + "» عدى من غير ألم وبإحساس كويس: الخطة ماشية على مقاسك.");
+  state.sessions.push({
+    date: new Date().toISOString(), title: session.title, muscles: session.muscles,
+    sets: session.doneSets, feeling: feedback.feeling, pain: feedback.pain
+  });
+  insights.forEach((i) => state.insights.unshift({ date: todayKey(), text: i }));
+  state.insights = state.insights.slice(0, 30);
+  session = null;
+  feedback = { feeling: "", pain: "" };
+  save();
+  toast("اتحفظ التمرين ✓ البرنامج اتعلم عنك حاجة جديدة");
+  navigate("progress", null, false);
+  render();
+}
+
+/* ============ تقدمي ============ */
+function viewProgress() {
+  const counts = weeklySetsByMuscle();
+  const prList = Object.keys(state.prs).map((id) => ({ ex: exById(id), pr: state.prs[id] })).filter((x) => x.ex);
+  const lastWeight = state.weightLog.length ? state.weightLog[state.weightLog.length - 1] : null;
+  const firstWeight = state.weightLog.length ? state.weightLog[0] : null;
+  const weekSessions = state.sessions.filter((s) => Date.now() - new Date(s.date).getTime() < 7 * 864e5).length;
+  return page("تقدمي",
+    '<section class="glass card"><h2>أرقامك</h2><div class="stat-grid">' +
+    '<div class="stat"><span class="num">' + state.sessions.length + '</span><span class="lbl">تمرين منجز</span></div>' +
+    '<div class="stat"><span class="num">' + weekSessions + '</span><span class="lbl">تمرين الأسبوع ده</span></div>' +
+    '<div class="stat"><span class="num">' + state.logs.length + '</span><span class="lbl">مجموعة مسجلة</span></div>' +
+    '<div class="stat"><span class="num">' + (lastWeight ? lastWeight.kg : (state.assessment.weight || "—")) + ' كجم</span><span class="lbl">وزنك الحالي' +
+    (firstWeight && lastWeight && firstWeight !== lastWeight ? " (بدأت " + firstWeight.kg + ")" : "") + "</span></div></div>" +
+    '<div class="grid2"><label class="field"><span>سجّل وزنك النهاردة (كجم)</span>' +
+    '<input type="number" id="weight-input" inputmode="decimal" step="0.1" placeholder="مثال: 78.5"></label>' +
+    '<div class="field"><span style="display:block;margin-bottom:6px">&nbsp;</span>' +
+    '<button class="btn btn-primary btn-block" data-action="log-weight">احفظ الوزن</button></div></div>' +
+    (state.weightLog.length ? "<p class=\"small muted\">آخر تسجيلات: " +
+      state.weightLog.slice(-5).map((w) => w.date + ": " + w.kg + " كجم").join(" — ") + "</p>" : "") +
+    "</section>" +
+    '<section class="glass card"><h3>🏆 أرقامك القياسية</h3>' +
+    (prList.length ? "<table><tr><th>التمرين</th><th>الوزن</th><th>العدات</th><th>التاريخ</th></tr>" +
+      prList.map((x) => "<tr><td>" + esc(x.ex.name) + "</td><td>" + x.pr.weight + " كجم</td><td>" + x.pr.reps + "</td><td>" + esc(x.pr.date.slice(0, 10)) + "</td></tr>").join("") + "</table>"
+      : '<p class="muted">لسه مفيش أرقام قياسية. أول تمرين تسجله هيبقى بداية أرقامك.</p>') +
+    "</section>" +
+    '<section class="glass card"><h3>حجم التدريب الأسبوعي لكل عضلة</h3>' +
+    '<p class="small muted">MEV = أقل حجم يجيب نتيجة، MAV = الحجم الأمثل، MRV = أقصى حجم تقدر تستشفى منه.</p>' +
+    "<table><tr><th>العضلة</th><th>مجموعاتك</th><th>MEV</th><th>MAV</th><th>MRV</th><th>الحالة</th></tr>" +
+    Object.keys(MUSCLES).map((m) => {
+      const [mev, mav, mrv] = VOLUME_LANDMARKS[m];
+      const c = counts[m];
+      const st = c === 0 ? ["لسه", ""] : c < mev ? ["أقل من اللازم", "warn"] : c <= mav ? ["في المنطقة المثالية", "good"] : c <= mrv ? ["عالي", "warn"] : ["فوق قدرتك على الاستشفاء", "bad"];
+      return "<tr><td>" + MUSCLES[m] + "</td><td>" + c + "</td><td>" + mev + "</td><td>" + mav + "</td><td>" + mrv +
+        '</td><td><span class="pill ' + st[1] + '">' + st[0] + "</span></td></tr>";
+    }).join("") + "</table>" +
+    '<div class="notice">' + esc(plateauNote()) + "</div></section>" +
+    recoveryCard() +
+    (state.insights.length ? '<section class="glass card"><h3>🧠 اتعلمت عنك</h3>' +
+      state.insights.slice(0, 8).map((i) => '<div class="row-item"><div class="grow">' + esc(i.text) +
+        '<br><span class="small muted">' + esc(i.date) + "</span></div></div>").join("") + "</section>" : ""),
+    { nav: "progress", back: false });
+}
+
+/* ============ كرة قدم وسباحة ============ */
+function viewFootball() {
+  const drills = [
+    ["إحماء ديناميكي", "١٠ دقائق", "جري خفيف، ركب عالية، فتح وغلق الورك، وتسارعات قصيرة."],
+    ["سكوات بوزن الجسم + قفز", "٣ × ١٢", "قوة انفجارية للرجلين، اهبط بنعومة وركبك لبره."],
+    ["طعنات مشي", "٣ × ١٠ لكل رجل", "توازن وقوة رجل واحدة زي ما بيحصل في الملعب."],
+    ["سمانة على درجة", "٤ × ١٥", "كاحل قوي = سرعة وانطلاق أسرع."],
+    ["جسر مؤخرة برجل واحدة", "٣ × ١٢", "بيحمي العضلة الخلفية من الشد."],
+    ["توازن على رجل واحدة", "٣ × ٤٠ ثانية", "ثبات الكاحل والركبة وانت بتغير اتجاهك."],
+    ["تسارعات ٢٠ متر", "٦ مرات", "راحة كاملة بين كل مرة، جودة قبل كمية."]
+  ];
+  return page("كرة قدم ⚽",
+    '<section class="glass card"><h2>تدريب كرة القدم يبدأ في مارس</h2>' +
+    '<div class="notice ok">كرة القدم بره جدولك الحالي دلوقتي. لحد مارس، شغلنا تجهيز الرجلين واللياقة عشان تدخل الموسم جاهز ومش مصاب.</div>' +
+    "<h3>تدريبات تجهيز الرجلين (مرتين أسبوعياً)</h3>" +
+    drills.map(([n, d, desc]) => '<div class="row-item"><div class="grow"><strong>' + n + '</strong> <span class="pill">' + d +
+      '</span><br><span class="small muted">' + desc + "</span></div></div>").join("") +
+    '<p class="small muted">اعملها في أيام غير أيام تمرين الرجلين التقيل، ووقف أي تدريب يسبب ألم حاد.</p></section>',
+    { nav: "more" });
+}
+let swimStroke = "حرة";
+function viewSwimming() {
+  const strokes = [
+    ["حرة", "أسرع سباحة وأساس اللياقة. جسمك مستقيم، ولف جسمك مع كل ضربة، واتنفس على الجنب."],
+    ["صدر", "أهدى سباحة ومناسبة للاستشفاء. الضربة والركل مع بعض، وانزلق بعد كل دورة."],
+    ["ضهر", "ممتازة للضهر والكتف. راسك ثابتة وبصك لفوق، ورجليك بتخبط باستمرار."],
+    ["فراشة", "الأصعب والأقوى. حركة موجية من الجسم كله، ابدأ بمسافات قصيرة."]
+  ];
+  const drills = [
+    ["تدريب الرجلين باللوح", "٤ × ٢٥ متر ركل بس"],
+    ["دراع واحدة", "٤ × ٢٥ متر لكل دراع"],
+    ["انزلاق وعدّ الضربات", "حاول تقلل عدد ضرباتك كل طول"],
+    ["فترات سرعة", "٨ × ٢٥ متر سريع مع راحة ٣٠ ثانية"]
+  ];
+  const total = state.swimLog.reduce((n, s) => n + Number(s.meters || 0), 0);
+  return page("سباحة 🏊",
+    '<section class="glass card"><h2>أنواع السباحة</h2>' +
+    strokes.map(([n, desc]) => '<div class="row-item"><div class="grow"><strong>' + n +
+      '</strong><br><span class="small muted">' + desc + "</span></div></div>").join("") +
+    "<h3>تدريبات تحسن أسلوبك</h3>" +
+    drills.map(([n, d]) => '<div class="row-item"><div class="grow"><strong>' + n + '</strong><br><span class="small muted">' + d + "</span></div></div>").join("") +
+    "</section>" +
+    '<section class="glass card"><h3>سجل مسافتك</h3>' +
+    '<p>إجمالي اللي سبحته: <strong>' + fmt(total) + " متر</strong></p><div class=\"chips\">" +
+    strokes.map(([n]) => chip(swimStroke === n, n, 'data-action="swim-stroke" data-value="' + n + '"')).join("") +
+    '</div><div class="grid2"><label class="field"><span>المسافة (متر)</span>' +
+    '<input type="number" id="swim-meters" inputmode="numeric" placeholder="مثال: 500"></label>' +
+    '<div class="field"><span style="display:block;margin-bottom:6px">&nbsp;</span>' +
+    '<button class="btn btn-primary btn-block" data-action="log-swim">احفظ السباحة</button></div></div>' +
+    (state.swimLog.length ? "<p class=\"small muted\">آخر مرات: " +
+      state.swimLog.slice(-5).map((s) => s.date + ": " + s.meters + "م " + esc(s.stroke)).join(" — ") + "</p>" : "") +
+    "</section>", { nav: "more" });
+}
+
+/* ============ المزيد ============ */
+function viewMore() {
+  const t = calcTargets();
+  const userLine = currentUser
+    ? "مسجل دخولك بـ " + esc(currentUser.email || "")
+    : state.preview ? "بتجرب من غير حساب — بياناتك على جهازك بس" : "";
+  const items = [
+    ["library", "🏋️ مكتبة التمارين", EXERCISES.length + " تمرين برسوم متحركة وشرح"],
+    ["timeline", "⏱️ نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"],
+    ["football", "⚽ كرة قدم", "تبدأ في مارس — تجهيز رجلين لحد وقتها"],
+    ["swimming", "🏊 سباحة", "أنواع وتدريبات وسجل مسافة"],
+    ["summary", "🧠 البرنامج اتعلم عنك", "صورتك وسعراتك وبروتينك"]
+  ];
+  return page("المزيد",
+    '<section class="glass card"><h2>' + esc(state.assessment.name || "حسابك") + "</h2>" +
+    '<p class="muted">' + userLine + "</p>" +
+    "<p>سعراتك اليومية: <strong>" + fmt(t.calories) + "</strong> — بروتين: <strong>" + fmt(t.protein) + " جم</strong>" +
+    (state.program ? "<br>برنامجك الحالي: <strong>" + esc(programLabel()) + "</strong>" : "") + "</p></section>" +
+    '<section class="glass card">' +
+    items.map(([v, label, sub]) => '<div class="row-item"><div class="grow"><strong>' + label +
+      '</strong><br><span class="small muted">' + sub + '</span></div>' +
+      '<button class="btn btn-ghost" data-nav="' + v + '">افتح</button></div>').join("") +
+    "</section>" +
+    '<section class="glass card"><h3>إعدادات</h3><div class="btn-row">' +
+    '<button class="btn btn-ghost" data-action="redo-assessment">إعادة التقييم</button>' +
+    (state.program ? '<button class="btn btn-danger" data-action="cancel-program">إلغاء البرنامج</button>' : "") +
+    "</div><div class=\"btn-row\">" +
+    '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
+    '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١</p></section>',
+    { nav: "more", back: false });
+}
+
+/* ============ التوجيه والرجوع ============ */
+let route = { view: "auth", param: null };
+let historyDepth = 0;
+function navigate(view, param, push) {
+  route = { view, param: param || null };
+  if (push !== false) {
+    historyDepth++;
+    try { history.pushState({ view, param: route.param, depth: historyDepth }, ""); } catch (e) { /* تجاهل */ }
+  }
+}
+function go(view, param) { navigate(view, param); render(); window.scrollTo(0, 0); }
+window.addEventListener("popstate", (e) => {
+  if (e.state && e.state.view) {
+    route = { view: e.state.view, param: e.state.param };
+    historyDepth = e.state.depth || 0;
+  } else {
+    historyDepth = 0;
+    route = { view: defaultView(), param: null };
+  }
+  render();
+});
+function signedIn() { return Boolean(currentUser) || state.preview; }
+function defaultView() {
+  if (!signedIn()) return "auth";
+  if (!state.assessmentDone) return "assessment";
+  return "home";
+}
+function render() {
+  const app = $("#app");
+  let view = route.view;
+  if (view !== "auth" && !signedIn()) view = "auth";
+  if (signedIn() && !state.assessmentDone && view !== "assessment" && view !== "summary") view = "assessment";
+  const views = {
+    auth: viewAuth, assessment: viewAssessment, summary: viewSummary,
+    home: viewHome, duration: viewDuration, muscle: viewMuscleChoice,
+    today: viewToday, week: viewWeek, progress: viewProgress, more: viewMore,
+    timeline: viewTimeline, library: viewLibrary,
+    exercise: () => viewExercise(route.param),
+    session: viewSession, football: viewFootball, swimming: viewSwimming
+  };
+  app.innerHTML = (views[view] || viewHome)();
+}
+
+/* ============ الأفعال ============ */
+document.addEventListener("click", (e) => {
+  const navBtn = e.target.closest("[data-nav]");
+  if (navBtn) { go(navBtn.dataset.nav); return; }
+
+  const assessChip = e.target.closest("[data-assess]");
+  if (assessChip) {
+    const key = assessChip.dataset.assess, value = assessChip.dataset.value;
+    if (assessChip.dataset.multi) {
+      const arr = Array.isArray(state.assessment[key]) ? state.assessment[key].slice() : [];
+      const i = arr.indexOf(value);
+      if (i >= 0) arr.splice(i, 1); else arr.push(value);
+      state.assessment[key] = arr;
+    } else {
+      state.assessment[key] = value;
+    }
+    save(); render();
+    return;
+  }
+
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const action = btn.dataset.action;
+
+  if (action === "back") {
+    if (historyDepth > 0) history.back();
+    else go(defaultView());
+  }
+  else if (action === "google-login") signInGoogle();
+  else if (action === "preview") {
+    state.preview = true; save();
+    go(state.assessmentDone ? "home" : "assessment");
+  }
+  else if (action === "sign-out") {
+    confirmModal("تسجيل الخروج؟", "بياناتك هتفضل محفوظة على الجهاز" + (currentUser ? " ومتزامنة مع حسابك." : "."),
+      "أيوه، اخرج", signOut);
+  }
+  else if (action === "assess-next") {
+    if (assessStep < ASSESS_STEPS.length - 1) { assessStep++; render(); window.scrollTo(0, 0); }
+    else { state.assessmentDone = true; save(); go("summary"); }
+  }
+  else if (action === "assess-back") { assessStep = Math.max(0, assessStep - 1); render(); }
+  else if (action === "redo-assessment") { assessStep = 0; go("assessment"); }
+  else if (action === "finish-assessment") { state.assessmentDone = true; save(); go("home"); }
+  else if (action === "choose-today") {
+    state.program = { type: "today", startedAt: new Date().toISOString() };
+    save(); go("today");
+  }
+  else if (action === "choose-duration") go("duration");
+  else if (action === "choose-muscle") go("muscle");
+  else if (action === "set-duration") {
+    state.program = { type: "duration", months: Number(btn.dataset.months), startedAt: new Date().toISOString() };
+    save(); toast("ده اختيارك ✓ برنامج " + programLabel()); go("today");
+  }
+  else if (action === "set-muscle") {
+    state.program = { type: "muscle", muscle: btn.dataset.muscle, startedAt: new Date().toISOString() };
+    save(); toast("ده اختيارك ✓ " + MUSCLES[btn.dataset.muscle]); go("today");
+  }
+  else if (action === "go-today") go("today");
+  else if (action === "cancel-program") {
+    confirmModal("إلغاء البرنامج؟", "برنامجك الحالي («" + programLabel() + "») هيتلغي، لكن سجل تمارينك وتقدمك هيفضلوا محفوظين.",
+      "أيوه، إلغاء البرنامج", () => { state.program = null; save(); toast("اتلغى البرنامج"); go("home"); });
+  }
+  else if (action === "cancel-workout") {
+    confirmModal("إلغاء تمرين النهاردة؟", "هتتخطى تمرين النهاردة بس، وخطتك الأسبوعية هتكمل عادي من بكرة.",
+      "أيوه، إلغاء النهاردة", () => {
+        if (state.program && state.program.type === "today") state.program = null;
+        save(); toast("اتلغى تمرين النهاردة — الراحة جزء من الخطة"); go("home");
+      });
+  }
+  else if (action === "open-exercise") { figState = { playing: true, speed: 1 }; go("exercise", btn.dataset.id); }
+  else if (action === "lib-filter") { libFilter = btn.dataset.muscle; render(); }
+  else if (action === "fig-toggle") { figState.playing = !figState.playing; render(); }
+  else if (action === "fig-speed") { figState.speed = Number(btn.dataset.speed); render(); }
+  else if (action === "start-session") startSession(currentWorkout());
+  else if (action === "start-single") {
+    const ex = exById(btn.dataset.id);
+    startSession({ title: ex.name, muscles: [ex.muscle], exercises: [ex] });
+  }
+  else if (action === "log-set") {
+    const ex = session.exercises[session.exIndex];
+    const weight = Number($("#set-weight").value) || 0;
+    const reps = Number($("#set-reps").value) || 0;
+    const rpe = Math.min(10, Math.max(1, Number($("#set-rpe").value) || 8));
+    state.logs.push({ date: new Date().toISOString(), exId: ex.id, weight, reps, rpe });
+    const pr = state.prs[ex.id];
+    if (weight > 0 && (!pr || weight > pr.weight || (weight === pr.weight && reps > pr.reps))) {
+      state.prs[ex.id] = { weight, reps, date: new Date().toISOString() };
+      if (pr) toast("🏆 رقم قياسي جديد في " + ex.name + "!");
+    }
+    session.doneSets++;
+    session.setIndex++;
+    if (session.setIndex >= ex.sets) { session.setIndex = 0; session.exIndex++; }
+    save(); render();
+    if (session.exIndex < session.exercises.length) startRestTimer(90);
+  }
+  else if (action === "skip-rest") { clearInterval(restTimer); const b = $("#rest-box"); if (b) b.innerHTML = ""; }
+  else if (action === "skip-exercise") {
+    session.exIndex++; session.setIndex = 0; render();
+  }
+  else if (action === "cancel-session") {
+    confirmModal("إلغاء التمرين؟", "المجموعات اللي سجلتها هتفضل محفوظة، لكن التمرين مش هيتحسب منجز.",
+      "أيوه، إلغاء التمرين", () => { session = null; clearInterval(restTimer); go("today"); });
+  }
+  else if (action === "fb-feeling") { feedback.feeling = btn.dataset.value; render(); }
+  else if (action === "fb-pain") { feedback.pain = btn.dataset.value; render(); }
+  else if (action === "finish-session") finishSession();
+  else if (action === "save-readiness") {
+    const r = {};
+    $$("[data-readiness]").forEach((input) => { r[input.dataset.readiness] = Number(input.value); });
+    state.readiness[todayKey()] = r;
+    save(); toast("اتحفظت جاهزيتك ✓ الأوزان اتعدلت على أساسها"); render();
+  }
+  else if (action === "timeline-muscle") {
+    const v = btn.dataset.value;
+    const i = timelineSel.muscles.indexOf(v);
+    if (i >= 0) timelineSel.muscles.splice(i, 1); else timelineSel.muscles.push(v);
+    render();
+  }
+  else if (action === "timeline-months") { timelineSel.months = Number(btn.dataset.months); render(); }
+  else if (action === "timeline-start") {
+    state.program = { type: "duration", months: timelineSel.months, startedAt: new Date().toISOString() };
+    if (timelineSel.muscles.length) state.assessment.targetMuscles = timelineSel.muscles;
+    save(); go("today");
+  }
+  else if (action === "log-weight") {
+    const kg = Number($("#weight-input").value);
+    if (!kg || kg < 30 || kg > 300) { toast("اكتب وزن صحيح بالكيلو"); return; }
+    state.weightLog.push({ date: todayKey(), kg });
+    state.assessment.weight = kg;
+    save(); toast("اتحفظ وزنك ✓"); render();
+  }
+  else if (action === "swim-stroke") { swimStroke = btn.dataset.value; render(); }
+  else if (action === "log-swim") {
+    const meters = Number($("#swim-meters").value);
+    if (!meters || meters <= 0) { toast("اكتب المسافة بالمتر"); return; }
+    state.swimLog.push({ date: todayKey(), meters, stroke: swimStroke });
+    save(); toast("اتحفظت السباحة 🏊"); render();
+  }
+  else if (action === "wipe") {
+    confirmModal("مسح كل البيانات؟", "التقييم والسجل والتقدم هيتمسحوا من الجهاز" + (currentUser ? " ومن حسابك المتزامن" : "") + ". مفيش رجوع.",
+      "أيوه، امسح كل حاجة", () => {
+        const preview = state.preview;
+        state = defaultState(); state.preview = preview;
+        assessStep = 0; save(); go("assessment");
+      });
+  }
+});
+document.addEventListener("input", (e) => {
+  const input = e.target.closest("[data-assess-input]");
+  if (input) {
+    const key = input.dataset.assessInput;
+    state.assessment[key] = input.type === "number" ? (input.value === "" ? "" : Number(input.value)) : input.value;
+    save();
+    const next = $("[data-action='assess-next']");
+    if (next) next.disabled = !stepValid(ASSESS_STEPS[assessStep]);
+    return;
+  }
+  const slider = e.target.closest("[data-readiness]");
+  if (slider) {
+    const label = $("#rd-" + slider.dataset.readiness + "-val");
+    if (label) label.textContent = slider.value;
+  }
+});
+
+/* ============ البداية ============ */
+async function init() {
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* بدون كاش عادي */ });
+  }
+  if (isCapacitor() && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener("appUrlOpen", (event) => {
+      if (event && event.url && event.url.includes("login-callback")) handleNativeCallback(event.url);
+    });
+  }
+  if (supabaseClient) {
+    const { data } = await supabaseClient.auth.getSession();
+    currentUser = data && data.session ? data.session.user : null;
+    if (currentUser) await loadFromCloud();
+    supabaseClient.auth.onAuthStateChange(async (event, sess) => {
+      currentUser = sess ? sess.user : null;
+      if (event === "SIGNED_IN" && currentUser) {
+        await loadFromCloud();
+        go(state.assessmentDone ? "home" : "assessment");
+      } else if (event === "SIGNED_OUT") {
+        navigate("auth", null, false); render();
+      }
+    });
+  }
+  route = { view: defaultView(), param: null };
+  try { history.replaceState({ view: route.view, param: null, depth: 0 }, ""); } catch (e) { /* تجاهل */ }
+  render();
+}
+init();

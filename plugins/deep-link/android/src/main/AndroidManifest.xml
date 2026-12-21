@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity-alias android:name="org.egycloud.fitness.DeepLinkAlias" android:exported="true"
+            android:targetActivity="org.egycloud.fitness.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:host="login-callback" android:scheme="org.egycloud.fitness" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

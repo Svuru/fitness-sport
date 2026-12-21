@@ -1,0 +1,7 @@
+const fs=require("fs"),path=require("path");
+const root=path.join(__dirname,".."),www=path.join(root,"www");
+fs.rmSync(www,{recursive:true,force:true});
+fs.mkdirSync(path.join(www,"icons"),{recursive:true});
+for(const f of ["index.html","styles.css","app.js","config.js","manifest.webmanifest","sw.js","version.json","bg.svg","privacy.html"]) fs.copyFileSync(path.join(root,f),path.join(www,f));
+for(const f of fs.readdirSync(path.join(root,"icons"))) fs.copyFileSync(path.join(root,"icons",f),path.join(www,"icons",f));
+console.log("www جاهز");

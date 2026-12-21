@@ -1,0 +1,221 @@
+:root{
+  --ink:#10151c; --ink2:#2b333d; --muted:#5a6572;
+  --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.82);
+  --glass-dark:rgba(16,21,28,.78);
+  --border:rgba(255,255,255,.85); --border-dark:rgba(16,21,28,.16);
+  --silver:#c8d0d9; --accent:#10151c; --good:#177a4c; --warn:#a86a00; --bad:#b3261e;
+  --radius:20px; --nav-h:72px;
+  --shadow:0 14px 40px rgba(16,30,45,.22);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,-apple-system,sans-serif;
+  color:var(--ink); min-height:100dvh; line-height:1.65;
+  background:#dfe9f2 url("bg.svg") center/cover no-repeat fixed;
+}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 40%,rgba(16,30,45,.14));pointer-events:none;z-index:0}
+#app{position:relative;z-index:1}
+.page{max-width:760px;margin:0 auto;padding:18px 16px calc(var(--nav-h) + 56px + env(safe-area-inset-bottom))}
+.page.no-nav{padding-bottom:40px}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);border:1px solid var(--border);box-shadow:var(--shadow)}
+.card{border-radius:var(--radius);padding:20px;margin:14px 0}
+.card h2{margin:.1em 0 .5em;font-size:1.25rem}
+.card h3{margin:.2em 0 .45em}
+.muted{color:var(--muted)} .small{font-size:.9rem} .center{text-align:center}
+h1{font-size:1.7rem;margin:.2em 0} h2{line-height:1.4}
+a{color:var(--ink);font-weight:700}
+.prose p{margin:.6em 0}
+
+/* الهيدر وزر الرجوع */
+.topbar{display:flex;align-items:center;gap:10px;padding:6px 2px 2px}
+.topbar .title{font-weight:800;font-size:1.15rem;flex:1}
+.back-btn,.icon-btn{
+  border:1px solid var(--border);background:var(--glass-strong);color:var(--ink);
+  border-radius:999px;min-width:44px;height:44px;padding:0 16px;font:inherit;font-weight:800;cursor:pointer;
+  backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(16,30,45,.16)
+}
+.back-btn:active,.icon-btn:active{transform:scale(.97)}
+
+/* الأزرار */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:999px;border:2px solid var(--ink);padding:13px 24px;
+  font:inherit;font-weight:800;cursor:pointer;text-decoration:none;text-align:center;
+  transition:transform .12s,box-shadow .12s;min-height:50px
+}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(180deg,#3a434e,#10151c 60%,#05080c);color:#fff;box-shadow:0 10px 26px rgba(16,21,28,.4),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn-ghost{background:var(--glass-strong);color:var(--ink)}
+.btn-danger{background:linear-gradient(180deg,#c0392b,#8e1f16);border-color:#8e1f16;color:#fff}
+.btn-block{display:flex;width:100%}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn-row .btn{flex:1}
+
+/* بطاقات الاختيار — الاختيار لازم يبان بوضوح */
+.choice{
+  position:relative;display:block;width:100%;text-align:right;font:inherit;cursor:pointer;
+  border-radius:var(--radius);padding:18px;margin:12px 0;color:var(--ink);
+  background:var(--glass);border:2px solid var(--border);
+  backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);
+  box-shadow:0 8px 24px rgba(16,30,45,.14);transition:all .15s
+}
+.choice .big{font-size:1.3rem;font-weight:900;display:block}
+.choice .sub{color:var(--muted);display:block;margin-top:4px}
+.choice.selected{
+  background:linear-gradient(180deg,#39424d,#10151c 65%,#05080c);color:#fff;
+  border:4px solid #fff;outline:3px solid var(--ink);
+  box-shadow:0 16px 38px rgba(16,21,28,.5),inset 0 1px 0 rgba(255,255,255,.55)
+}
+.choice.selected .sub{color:#d6dde5}
+.choice .badge{display:none}
+.choice.selected .badge{
+  display:inline-flex;align-items:center;gap:6px;position:absolute;top:14px;inset-inline-end:14px;
+  background:#fff;color:var(--ink);border-radius:999px;padding:3px 12px;font-weight:900;font-size:.85rem
+}
+.choice .check{display:none}
+.choice.selected .check{display:inline;font-weight:900}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.chip{
+  position:relative;font:inherit;font-weight:700;cursor:pointer;border-radius:999px;
+  padding:10px 18px;background:var(--glass-strong);border:2px solid var(--border-dark);color:var(--ink)
+}
+.chip.selected{background:var(--ink);color:#fff;border:3px solid #fff;outline:2px solid var(--ink);box-shadow:0 8px 20px rgba(16,21,28,.4)}
+.chip.selected::after{content:" ✓ ده اختيارك";font-weight:900;font-size:.82em}
+
+/* النماذج */
+label.field{display:block;margin:14px 0;font-weight:700}
+label.field span{display:block;margin-bottom:6px}
+input[type=text],input[type=number],input[type=email],select,textarea{
+  width:100%;font:inherit;padding:13px 16px;border-radius:14px;color:var(--ink);
+  border:2px solid var(--border-dark);background:rgba(255,255,255,.88)
+}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(16,21,28,.35);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ink);height:36px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.progress-track{height:10px;border-radius:99px;background:rgba(16,21,28,.14);overflow:hidden;margin:10px 0}
+.progress-fill{height:100%;background:linear-gradient(90deg,#8b98a6,#10151c);border-radius:99px;transition:width .3s}
+
+/* شاشة الدخول */
+.auth-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.auth-card{max-width:480px;width:100%;text-align:center;border-radius:28px;padding:34px 26px}
+.auth-card img.logo{width:96px;height:96px;border-radius:24px;box-shadow:var(--shadow)}
+.google-btn{background:#fff;color:#1f1f1f;border:2px solid #dadce0;width:100%}
+.google-btn svg{width:22px;height:22px;flex:none}
+.notice{border-radius:16px;padding:14px 16px;margin:14px 0;background:rgba(255,244,214,.85);border:2px solid #e3c878;font-weight:700}
+.notice.ok{background:rgba(220,245,230,.88);border-color:#8fd0ab}
+.notice.err{background:rgba(253,228,226,.9);border-color:#e8a09b}
+
+/* شريط التنقل السفلي */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  display:flex;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(16,21,28,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid rgba(255,255,255,.35)
+}
+.bottom-nav button{
+  flex:1;background:transparent;border:2px solid transparent;color:#c8d0d9;font:inherit;
+  font-weight:800;border-radius:16px;padding:9px 2px;cursor:pointer;font-size:.98rem
+}
+.bottom-nav button .ic{display:block;font-size:1.25rem;line-height:1.2}
+.bottom-nav button.active{background:#fff;color:var(--ink);border-color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+
+/* قوائم وتمارين */
+.row-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-dark)}
+.row-item:last-child{border-bottom:none}
+.row-item .grow{flex:1;min-width:0}
+.pill{display:inline-block;border-radius:999px;padding:2px 12px;font-size:.82rem;font-weight:800;background:rgba(16,21,28,.1);border:1px solid var(--border-dark)}
+.pill.good{background:#dcf5e6;border-color:#8fd0ab;color:var(--good)}
+.pill.warn{background:#fff4d6;border-color:#e3c878;color:var(--warn)}
+.pill.bad{background:#fde4e2;border-color:#e8a09b;color:var(--bad)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:12px 0}
+.stat{background:var(--glass-strong);border:1px solid var(--border);border-radius:18px;padding:16px;text-align:center;box-shadow:0 8px 20px rgba(16,30,45,.12)}
+.stat .num{font-size:1.7rem;font-weight:900;display:block;line-height:1.25}
+.stat .lbl{color:var(--muted);font-size:.9rem;font-weight:700}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+th,td{padding:9px 8px;border-bottom:1px solid var(--border-dark);text-align:right}
+th{font-weight:900}
+.bar-track{height:14px;background:rgba(16,21,28,.14);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8b98a6,#10151c)}
+.bar-fill.good{background:linear-gradient(90deg,#3fae72,#177a4c)}
+.bar-fill.warn{background:linear-gradient(90deg,#e0aa3e,#a86a00)}
+.bar-fill.bad{background:linear-gradient(90deg,#e0655c,#b3261e)}
+
+/* مشغّل التمرين والشخصية المتحركة */
+.figure-wrap{background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(220,232,242,.55));border:1px solid var(--border);border-radius:22px;padding:10px;text-align:center;box-shadow:inset 0 1px 0 #fff}
+.figure-wrap svg{width:100%;max-width:420px;height:auto}
+.figure-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.figure-controls .btn{padding:9px 18px;min-height:44px}
+.phase-box{background:var(--glass-dark);color:#fff;border-radius:18px;padding:16px;margin:14px 0}
+.phase-box .phase{font-weight:900;font-size:1.1rem}
+.set-log{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:520px){.set-log{grid-template-columns:1fr 1fr 1fr;gap:7px}}
+.timer{font-size:2.6rem;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+
+/* حركة الشخصية المفصلية */
+.fig .limb{transform-box:fill-box}
+.fig.paused *{animation-play-state:paused !important}
+@keyframes swingArm{0%,100%{transform:rotate(-38deg)}50%{transform:rotate(42deg)}}
+@keyframes swingArmRev{0%,100%{transform:rotate(40deg)}50%{transform:rotate(-34deg)}}
+@keyframes bendElbow{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-118deg)}}
+@keyframes bendElbow2{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-95deg)}}
+@keyframes squatBody{0%,100%{transform:translateY(0)}50%{transform:translateY(34px)}}
+@keyframes squatThigh{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-52deg)}}
+@keyframes squatShin{0%,100%{transform:rotate(0deg)}50%{transform:rotate(58deg)}}
+@keyframes hingeBody{0%,100%{transform:rotate(0deg)}50%{transform:rotate(38deg)}}
+@keyframes crunchBody{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-30deg)}}
+@keyframes calfUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes lateralArm{0%,100%{transform:rotate(6deg)}50%{transform:rotate(-78deg)}}
+@keyframes lateralArmL{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(78deg)}}
+@keyframes pressUp{0%,100%{transform:translateY(16px)}50%{transform:translateY(-20px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+.fig .arm-r{transform-origin:12% 8%}
+.fig .arm-l{transform-origin:88% 8%}
+.fig .fore-r{transform-origin:12% 8%}
+.fig .fore-l{transform-origin:88% 8%}
+.fig .thigh-r,.fig .thigh-l{transform-origin:50% 6%}
+.fig .shin-r,.fig .shin-l{transform-origin:50% 6%}
+.fig .torso-g{transform-origin:50% 92%}
+.fig .whole{animation:bob var(--dur,2.4s) ease-in-out infinite}
+
+.fig[data-move="push"] .arm-r,.fig[data-move="push"] .arm-l{animation:swingArm var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="push"] .fore-r,.fig[data-move="push"] .fore-l{animation:bendElbow2 var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="fly"] .arm-r{animation:lateralArm var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="fly"] .arm-l{animation:lateralArmL var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="pull"] .arm-r,.fig[data-move="pull"] .arm-l{animation:swingArmRev var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="pull"] .fore-r,.fig[data-move="pull"] .fore-l{animation:bendElbow var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="row"] .torso-g{animation:hingeBody var(--dur,2.6s) ease-in-out infinite}
+.fig[data-move="row"] .arm-r,.fig[data-move="row"] .arm-l{animation:swingArmRev var(--dur,2.6s) ease-in-out infinite}
+.fig[data-move="row"] .fore-r,.fig[data-move="row"] .fore-l{animation:bendElbow var(--dur,2.6s) ease-in-out infinite}
+.fig[data-move="squat"] .whole{animation:squatBody var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="squat"] .thigh-r,.fig[data-move="squat"] .thigh-l{animation:squatThigh var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="squat"] .shin-r,.fig[data-move="squat"] .shin-l{animation:squatShin var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="squat"] .arm-r{animation:lateralArm var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="squat"] .arm-l{animation:lateralArmL var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="hinge"] .torso-g{animation:hingeBody var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="hinge"] .arm-r,.fig[data-move="hinge"] .arm-l{animation:swingArm var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="curl"] .fore-r,.fig[data-move="curl"] .fore-l{animation:bendElbow var(--dur,2.2s) ease-in-out infinite}
+.fig[data-move="extension"] .fore-r,.fig[data-move="extension"] .fore-l{animation:bendElbow2 var(--dur,2.2s) ease-in-out infinite}
+.fig[data-move="overhead"] .arm-r{animation:lateralArm var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="overhead"] .arm-l{animation:lateralArmL var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="overhead"] .fore-r,.fig[data-move="overhead"] .fore-l{animation:bendElbow2 var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="lateral"] .arm-r{animation:lateralArm var(--dur,2.6s) ease-in-out infinite}
+.fig[data-move="lateral"] .arm-l{animation:lateralArmL var(--dur,2.6s) ease-in-out infinite}
+.fig[data-move="shrug"] .torso-g{animation:calfUp var(--dur,2s) ease-in-out infinite}
+.fig[data-move="shrug"] .arm-r,.fig[data-move="shrug"] .arm-l{animation:bob var(--dur,2s) ease-in-out infinite}
+.fig[data-move="crunch"] .torso-g{animation:crunchBody var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="crunch"] .fore-r,.fig[data-move="crunch"] .fore-l{animation:bendElbow var(--dur,2.4s) ease-in-out infinite}
+.fig[data-move="calf"] .whole{animation:calfUp var(--dur,2s) ease-in-out infinite}
+.fig[data-move="lunge"] .whole{animation:squatBody var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="lunge"] .thigh-r{animation:squatThigh var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="lunge"] .shin-r{animation:squatShin var(--dur,2.8s) ease-in-out infinite}
+.fig[data-move="lunge"] .thigh-l{animation:swingArmRev var(--dur,2.8s) ease-in-out infinite}
+
+/* مودال التأكيد */
+.modal-back{position:fixed;inset:0;z-index:100;background:rgba(10,16,24,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{background:var(--glass-strong);border:1px solid var(--border);border-radius:26px;padding:26px;max-width:440px;width:100%;box-shadow:var(--shadow);text-align:center}
+.toast{position:fixed;bottom:calc(var(--nav-h) + 22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:120;background:var(--ink);color:#fff;border-radius:999px;padding:12px 24px;font-weight:800;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+@media(prefers-reduced-motion:reduce){.fig *{animation:none !important}}

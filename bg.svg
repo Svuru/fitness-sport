@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="جبال ثلجية وبحيرة">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#8fb6d9"/><stop offset=".45" stop-color="#c9dfee"/><stop offset=".72" stop-color="#eef4f9"/><stop offset="1" stop-color="#ffffff"/>
+</linearGradient>
+<linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#a9c8de"/><stop offset=".35" stop-color="#7fa8c4"/><stop offset="1" stop-color="#4d7594"/>
+</linearGradient>
+<linearGradient id="mFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9db8cf"/><stop offset="1" stop-color="#6f8fab"/></linearGradient>
+<linearGradient id="mNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d7d99"/><stop offset="1" stop-color="#2e4356"/></linearGradient>
+<radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fff6da"/><stop offset="1" stop-color="#fff6da" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="1000" fill="url(#sky)"/>
+<circle cx="1240" cy="150" r="170" fill="url(#sun)"/>
+<circle cx="1240" cy="150" r="52" fill="#ffffff" opacity=".95"/>
+<g fill="#ffffff" opacity=".75">
+<ellipse cx="300" cy="130" rx="180" ry="34"/><ellipse cx="430" cy="112" rx="130" ry="28"/>
+<ellipse cx="900" cy="90" rx="200" ry="30"/><ellipse cx="1040" cy="76" rx="120" ry="24"/>
+<ellipse cx="1450" cy="250" rx="170" ry="26"/>
+</g>
+<!-- جبال بعيدة -->
+<path d="M0 620 L180 380 L320 520 L500 300 L660 500 L820 340 L980 540 L1140 360 L1300 540 L1450 400 L1600 560 L1600 660 L0 660 Z" fill="url(#mFar)" opacity=".85"/>
+<g fill="#ffffff">
+<path d="M500 300 L548 362 L518 352 L496 378 L468 348 L448 360 Z"/>
+<path d="M820 340 L862 394 L836 386 L816 408 L792 384 L774 394 Z"/>
+<path d="M1140 360 L1180 410 L1154 402 L1136 424 L1114 400 L1098 410 Z"/>
+<path d="M180 380 L216 428 L194 420 L178 440 L158 418 L144 426 Z"/>
+</g>
+<!-- جبال قريبة -->
+<path d="M-40 680 L240 330 L430 560 L640 260 L850 580 L1050 380 L1240 600 L1420 420 L1640 640 L1640 720 L-40 720 Z" fill="url(#mNear)"/>
+<g fill="#ffffff">
+<path d="M640 260 L716 366 L676 350 L640 396 L604 348 L566 366 Z"/>
+<path d="M240 330 L304 420 L270 406 L240 444 L210 404 L180 418 Z"/>
+<path d="M1050 380 L1106 456 L1076 444 L1050 476 L1024 442 L998 454 Z"/>
+<path d="M1420 420 L1470 488 L1442 478 L1420 506 L1398 476 L1374 486 Z"/>
+</g>
+<g fill="#ffffff" opacity=".35">
+<path d="M640 260 L850 580 L760 580 L640 396 Z"/>
+<path d="M240 330 L430 560 L350 560 L240 444 Z"/>
+<path d="M1050 380 L1240 600 L1160 600 L1050 476 Z"/>
+</g>
+<!-- شاطئ ثلجي -->
+<path d="M0 690 Q400 650 800 682 T1600 676 L1600 740 L0 740 Z" fill="#f4f8fc"/>
+<!-- البحيرة -->
+<rect y="716" width="1600" height="284" fill="url(#lake)"/>
+<g opacity=".28" fill="#ffffff">
+<path d="M560 716 L720 716 L800 1000 L480 1000 Z"/>
+<path d="M170 716 L310 716 L370 960 L110 960 Z"/>
+<path d="M980 716 L1120 716 L1190 950 L910 950 Z"/>
+</g>
+<g stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".55">
+<path d="M120 780 h180"/><path d="M420 830 h260"/><path d="M820 790 h200"/><path d="M1120 850 h300"/>
+<path d="M240 910 h220"/><path d="M700 930 h180"/><path d="M1180 760 h160"/><path d="M60 860 h140"/>
+</g>
+<!-- صنوبر ثلجي -->
+<g>
+<g fill="#22384a">
+<path d="M70 716 l26-86 26 86 Z"/><path d="M78 660 l18-56 18 56 Z"/>
+<path d="M140 720 l22-72 22 72 Z"/><path d="M147 672 l15-46 15 46 Z"/>
+<path d="M1430 718 l26-88 26 88 Z"/><path d="M1438 662 l18-58 18 58 Z"/>
+<path d="M1500 722 l22-70 22 70 Z"/><path d="M1507 676 l15-44 15 44 Z"/>
+</g>
+<g fill="#ffffff" opacity=".9">
+<path d="M88 646 l8-16 8 16 Z"/><path d="M154 660 l8-14 8 14 Z"/>
+<path d="M1448 646 l8-16 8 16 Z"/><path d="M1514 664 l8-14 8 14 Z"/>
+</g>
+<rect x="92" y="712" width="8" height="18" fill="#3a2c22"/><rect x="1452" y="714" width="8" height="18" fill="#3a2c22"/>
+</g>
+<g fill="#ffffff" opacity=".9">
+<circle cx="200" cy="220" r="4"/><circle cx="520" cy="170" r="3"/><circle cx="760" cy="240" r="4"/>
+<circle cx="1010" cy="190" r="3"/><circle cx="1330" cy="300" r="4"/><circle cx="380" cy="300" r="3"/>
+<circle cx="660" cy="120" r="3"/><circle cx="1480" cy="140" r="3"/>
+</g>
+</svg>

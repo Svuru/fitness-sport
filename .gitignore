@@ -1,0 +1,7 @@
+# ملفات محلية ما تطلعش على GitHub
+node_modules/
+android/
+www/
+apk/
+*.keystore
+.DS_Store
