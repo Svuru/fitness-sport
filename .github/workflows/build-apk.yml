@@ -14,16 +14,15 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - name: Install dependencies
         run: npm install
-      - name: Install Capacitor
-        run: npm install @capacitor/core @capacitor/cli @capacitor/android
-      - name: Init Capacitor
-        run: npx cap init "Fitness Sport" com.fitness.sport --web-dir=.
+      - name: Prepare web assets
+        run: npm run prepare-www
       - name: Add Android platform
         run: npx cap add android
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
-        run: cd android && ./gradlew assembleDebug
+        working-directory: android
+        run: ./gradlew assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
