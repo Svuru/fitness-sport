@@ -294,3 +294,10 @@ body{font-size:17px}
 .auth-card{padding:38px 28px}
 :focus-visible{outline:3px solid rgba(16,21,28,.55);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.fig .muscle-glow{animation:none}}
+.ex-media{position:relative;display:block;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#fff,rgba(220,232,242,.6))}
+.ex-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ex-media img.peak{opacity:0;animation:exPeak var(--dur,2.6s) ease-in-out infinite}
+.ex-media.paused img.peak{animation-play-state:paused}
+@keyframes exPeak{0%,18%{opacity:0}45%,68%{opacity:1}92%,100%{opacity:0}}
+.ex-thumb .ex-media{max-width:none;border-radius:12px}
+@media (prefers-reduced-motion:reduce){.ex-media img.peak{animation:none;opacity:.0}}

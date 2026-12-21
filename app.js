@@ -774,9 +774,22 @@ function viewTimeline() {
 /* ============ مكتبة التمارين وتفاصيل التمرين ============ */
 let libFilter = "all";
 let figState = { playing: true, speed: 1 };
+
+/* صور تمارين احترافية (بداية/ذروة الحركة) — Exercise data by RepDB (repdb.co), free tier with attribution */
+const EX_MEDIA_MAIN = { "farmer-carry":1, "plank":1 };
+const EX_MEDIA_MAP = {"bench-press": "bench-press", "incline-db": "incline-db-press", "chest-fly": "cable-fly", "push-up": "push-up", "machine-press": "chest-press-machine", "dips": "dips", "deadlift": "deadlift", "lat-pulldown": "lat-pulldown", "barbell-row": "barbell-row", "seated-row": "seated-cable-row", "pull-up": "pull-up", "db-row": "single-arm-db-row", "squat": "squat", "leg-press": "leg-press", "romanian": "romanian-deadlift", "lunge": "db-lunge", "leg-curl": "leg-curl", "calf-raise": "dumbbell-calf-raise", "ohp": "ohp", "db-shoulder": "dumbbell-shoulder-press", "lateral-raise": "lateral-raise", "rear-delt": "rear-delt-fly", "face-pull": "face-pull", "barbell-curl": "barbell-curl", "db-curl": "seated-dumbbell-curl", "hammer-curl": "hammer-curl", "triceps-pushdown": "tricep-pushdown", "overhead-ext": "machine-triceps-extension", "close-grip": "close-grip-bench-press", "shrug": "db-shrug", "upright-row": "upright-row", "farmer-carry": "dumbbell-farmers-walk", "crunch": "crunches", "leg-raise": "hanging-leg-raise", "cable-crunch": "cable-crunch", "plank": "plank"};
+const EX_MEDIA_BASE = "https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat/";
+function exMedia(ex, playing, speed) {
+  const dur = (2.6 / (speed || 1)).toFixed(2) + "s";
+  const cls = "ex-media" + (playing ? "" : " paused");
+  if (EX_MEDIA_MAIN[ex.id]) return '<span class="' + cls + '"><img loading="lazy" alt="' + esc(ex.name) + '" src="' + EX_MEDIA_BASE + EX_MEDIA_MAP[ex.id] + '-main.webp"></span>';
+  return '<span class="' + cls + '" style="--dur:' + dur + '">' +
+    '<img loading="lazy" alt="' + esc(ex.name) + ' — بداية الحركة" src="' + EX_MEDIA_BASE + EX_MEDIA_MAP[ex.id] + '-start.webp">' +
+    '<img loading="lazy" class="peak" alt="' + esc(ex.name) + ' — ذروة الحركة" src="' + EX_MEDIA_BASE + EX_MEDIA_MAP[ex.id] + '-peak.webp"></span>';
+}
 function figureBlock(ex) {
   const phases = phaseText(ex);
-  return '<div class="figure-wrap">' + figureSVG(ex, figState.playing, figState.speed) + "</div>" +
+  return '<div class="figure-wrap">' + exMedia(ex, figState.playing, figState.speed) + "</div>" +
     '<div class="figure-controls">' +
     '<button class="btn btn-ghost" data-action="fig-toggle">' + (figState.playing ? "⏸ إيقاف" : "▶ تشغيل") + "</button>" +
     [0.5, 1, 1.5].map((s) => '<button class="btn ' + (figState.speed === s ? "btn-primary" : "btn-ghost") +
@@ -794,7 +807,7 @@ function viewLibrary() {
     Object.keys(MUSCLES).map((m) => chip(libFilter === m, MUSCLES[m], 'data-action="lib-filter" data-muscle="' + m + '"')).join("") +
     '</div><div class="ex-grid">' +
     list.map((ex) => '<button class="ex-card" data-action="open-exercise" data-id="' + ex.id + '">' +
-      '<span class="ex-thumb">' + figureSVG(ex, true, 1) + "</span>" +
+      '<span class="ex-thumb">' + exMedia(ex, true, 1) + "</span>" +
       "<strong>" + esc(ex.name) + "</strong><span>" + MUSCLES[ex.muscle] + " · " + ex.sets + "×" + esc(ex.reps) + "</span></button>").join("") +
     "</div></section>",
     { nav: "library", back: false });
@@ -1038,7 +1051,7 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٣</p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٤ — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
