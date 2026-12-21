@@ -172,11 +172,18 @@
   }
   function smooth(t) { return t * t * (3 - 2 * t); }
   /* إيقاع طبيعي: نزول بطيء، ثبات قصير، طلوع، ثبات — من tempo التمرين */
-  function phaseT(time, tempo) {
+  function cycleParts(tempo) {
     var parts = String(tempo || "2-1-1").split("-").map(Number);
     if (parts.some(isNaN) || parts.length < 3) parts = [2, 1, 1];
-    var down = parts[0], hold = Math.min(parts[1], 1.2), up = parts[2], total = down + hold + up + .45;
-    var t = time % total;
+    return { down: parts[0], hold: Math.min(parts[1], 1.2), up: parts[2] };
+  }
+  function cycleDuration(tempo) {
+    var c = cycleParts(tempo);
+    return c.down + c.hold + c.up + .45;
+  }
+  function phaseT(time, tempo) {
+    var c = cycleParts(tempo), down = c.down, hold = c.hold, up = c.up, total = cycleDuration(tempo);
+    var t = ((time % total) + total) % total;
     if (t < down) return smooth(t / down);
     t -= down; if (t < hold) return 1;
     t -= hold; if (t < up) return 1 - smooth(t / up);
@@ -221,8 +228,33 @@
       cable = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x39414c }));
       scene.add(cable);
     }
-    var playing = opts.playing !== false, speed = opts.speed || 1, time = Math.random() * 2,
+    var playing = opts.playing !== false, speed = opts.speed || 1,
+      cycle = cycleDuration(ex.tempo),
+      time = (opts.progress != null ? opts.progress : Math.random()) * cycle,
       last = performance.now(), alive = true, visible = true;
+    /* تدوير الشكل بالسحب (ماوس أو لمس) */
+    var yaw = null, pitch = 1.42, dragging = false, lastX = 0, lastY = 0;
+    var canvas = renderer.domElement;
+    canvas.style.touchAction = "none";
+    canvas.style.cursor = "grab";
+    canvas.setAttribute("aria-label", "اسحب لتدوير الشكل ثلاثي الأبعاد");
+    function onDown(e) {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      if (yaw == null) yaw = .62;
+      canvas.style.cursor = "grabbing";
+      if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
+    }
+    function onMove(e) {
+      if (!dragging) return;
+      yaw -= (e.clientX - lastX) * .012;
+      pitch = Math.max(.45, Math.min(2.5, pitch + (e.clientY - lastY) * .008));
+      lastX = e.clientX; lastY = e.clientY;
+    }
+    function onUp() { dragging = false; canvas.style.cursor = "grab"; }
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointercancel", onUp);
     var io = ("IntersectionObserver" in window) ? new IntersectionObserver(function (es) {
       visible = es[0].isIntersecting;
     }) : null;
@@ -237,8 +269,9 @@
       var t = phaseT(time, ex.tempo);
       applyPose(fig, lerpPose(poses[0], poses[1], t));
       fig.glow.emissiveIntensity = .35 + t * .75;
-      var ang = .62 + Math.sin(now / 5200) * .16;
-      camera.position.set(Math.sin(ang) * 3.35, 1.42, Math.cos(ang) * 3.35);
+      var ang = yaw != null ? yaw : .62 + Math.sin(now / 5200) * .16;
+      camera.position.set(Math.sin(ang) * 3.35, pitch, Math.cos(ang) * 3.35);
+      if (opts.onProgress) opts.onProgress(((time % cycle) + cycle) % cycle / cycle, playing);
       camera.lookAt(0, poses[0].lie ? .55 : .92, 0);
       if (bar) {
         fig.armL.hand.getWorldPosition(v1); fig.armR.hand.getWorldPosition(v2);
@@ -255,14 +288,41 @@
     requestAnimationFrame(frame);
     var ctl = { el: el,
       setPlaying: function (p) { playing = p; },
+      isPlaying: function () { return playing; },
       setSpeed: function (s) { speed = s; },
+      getProgress: function () { return (((time % cycle) + cycle) % cycle) / cycle; },
+      /* الوقوف عند أي نقطة في الحركة (0..1 من الدورة) */
+      setProgress: function (frac) {
+        frac = Math.max(0, Math.min(.9999, Number(frac) || 0));
+        time = frac * cycle;
+      },
+      /* خطوة للأمام/الخلف بنسبة من الدورة، مع إيقاف مؤقت */
+      step: function (deltaFrac) {
+        playing = false;
+        var frac = (ctl.getProgress() + (Number(deltaFrac) || 0)) % 1;
+        if (frac < 0) frac += 1;
+        time = frac * cycle;
+        return frac;
+      },
+      resetView: function () { yaw = null; pitch = 1.42; },
       destroy: function () { alive = false; if (io) io.disconnect();
+        canvas.removeEventListener("pointerdown", onDown);
+        canvas.removeEventListener("pointermove", onMove);
+        canvas.removeEventListener("pointerup", onUp);
+        canvas.removeEventListener("pointercancel", onUp);
         renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); } };
     controllers.push(ctl);
     return ctl;
   }
   function destroyAll() { controllers.forEach(function (c) { c.destroy(); }); controllers = []; }
   window.ExAnim3D = { mount: mount, destroyAll: destroyAll,
+    controllers: function () { return controllers.slice(); },
     setAll: function (playing, speed) { controllers.forEach(function (c) {
-      c.setPlaying(playing); c.setSpeed(speed); }); } };
+      c.setPlaying(playing); c.setSpeed(speed); }); },
+    setProgressAll: function (frac) { controllers.forEach(function (c) { c.setProgress(frac); }); },
+    stepAll: function (deltaFrac) {
+      var frac = 0;
+      controllers.forEach(function (c) { frac = c.step(deltaFrac); });
+      return frac;
+    } };
 })();

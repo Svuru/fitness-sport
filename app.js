@@ -56,6 +56,56 @@ const EXERCISES = [
 ];
 const exById = (id) => EXERCISES.find((e) => e.id === id);
 const exByMuscle = (m) => EXERCISES.filter((e) => e.muscle === m);
+const EQUIP_AR = { barbell: "بار", dumbbell: "دمبل", cable: "كابل", machine: "جهاز", body: "وزن الجسم" };
+const EQUIP_EN = { barbell: "barbell", dumbbell: "dumbbell", cable: "cable", machine: "machine", body: "bodyweight" };
+/* الاسم الإنجليزي والعضلات المستهدفة (أساسية ثم مساعدة) لكل تمرين */
+const EX_META = {
+  "bench-press": ["Barbell Bench Press", ["الصدر", "الترايسبس", "الكتف الأمامي"]],
+  "incline-db": ["Incline Dumbbell Press", ["أعلى الصدر", "الكتف الأمامي", "الترايسبس"]],
+  "chest-fly": ["Cable Chest Fly", ["الصدر", "الكتف الأمامي"]],
+  "push-up": ["Push-Up", ["الصدر", "الترايسبس", "البطن"]],
+  "machine-press": ["Machine Chest Press", ["الصدر", "الترايسبس"]],
+  "dips": ["Chest Dips", ["أسفل الصدر", "الترايسبس", "الكتف الأمامي"]],
+  "deadlift": ["Deadlift", ["الضهر كله", "المؤخرة", "العضلة الخلفية", "الترابيس"]],
+  "lat-pulldown": ["Lat Pulldown", ["الضهر العريض (اللاتس)", "البايسبس"]],
+  "barbell-row": ["Barbell Row", ["وسط الضهر", "اللاتس", "البايسبس"]],
+  "seated-row": ["Seated Cable Row", ["وسط الضهر", "اللاتس", "الكتف الخلفي"]],
+  "pull-up": ["Pull-Up", ["اللاتس", "البايسبس", "الساعد"]],
+  "db-row": ["Single-Arm Dumbbell Row", ["اللاتس", "وسط الضهر", "البايسبس"]],
+  "squat": ["Barbell Squat", ["العضلة الأمامية", "المؤخرة", "البطن"]],
+  "leg-press": ["Leg Press", ["العضلة الأمامية", "المؤخرة"]],
+  "romanian": ["Romanian Deadlift", ["العضلة الخلفية", "المؤخرة", "أسفل الضهر"]],
+  "lunge": ["Dumbbell Lunge", ["العضلة الأمامية", "المؤخرة", "التوازن"]],
+  "leg-curl": ["Leg Curl", ["العضلة الخلفية", "السمانة"]],
+  "calf-raise": ["Standing Calf Raise", ["السمانة"]],
+  "ohp": ["Overhead Press", ["الكتف", "الترايسبس", "أعلى الصدر"]],
+  "db-shoulder": ["Dumbbell Shoulder Press", ["الكتف", "الترايسبس"]],
+  "lateral-raise": ["Lateral Raise", ["الكتف الجانبي"]],
+  "rear-delt": ["Rear Delt Fly", ["الكتف الخلفي", "أعلى الضهر"]],
+  "face-pull": ["Face Pull", ["الكتف الخلفي", "الترابيس", "صحة الكتف"]],
+  "barbell-curl": ["Barbell Curl", ["البايسبس", "الساعد"]],
+  "db-curl": ["Dumbbell Curl", ["البايسبس"]],
+  "hammer-curl": ["Hammer Curl", ["البايسبس", "البراكياليس", "الساعد"]],
+  "triceps-pushdown": ["Triceps Pushdown", ["الترايسبس"]],
+  "overhead-ext": ["Overhead Triceps Extension", ["الترايسبس (الرأس الطويلة)"]],
+  "close-grip": ["Close-Grip Bench Press", ["الترايسبس", "الصدر"]],
+  "shrug": ["Dumbbell Shrug", ["الترابيس"]],
+  "upright-row": ["Upright Row", ["الترابيس", "الكتف الجانبي"]],
+  "farmer-carry": ["Farmer's Carry", ["الترابيس", "القبضة والساعد", "البطن"]],
+  "crunch": ["Crunch", ["عضلات البطن العلوية"]],
+  "leg-raise": ["Hanging Leg Raise", ["أسفل البطن", "القبضة"]],
+  "cable-crunch": ["Cable Crunch", ["عضلات البطن"]],
+  "plank": ["Plank", ["البطن العميقة", "الضهر", "الكتف"]]
+};
+const exNameEn = (ex) => (EX_META[ex.id] ? EX_META[ex.id][0] : ex.id);
+const exTargets = (ex) => (EX_META[ex.id] ? EX_META[ex.id][1] : [MUSCLES[ex.muscle]]);
+/* بدائل لنفس العضلة بأدوات مختلفة */
+function alternativesFor(ex, limit) {
+  return exByMuscle(ex.muscle)
+    .filter((e) => e.id !== ex.id)
+    .sort((a, b) => (a.equip === ex.equip) - (b.equip === ex.equip))
+    .slice(0, limit || 4);
+}
 
 /* ============ الحالة ============ */
 const LS_KEY = "fitness_state_v1";
@@ -71,16 +121,37 @@ function defaultState() {
     swimLog: [],             // {date, meters, stroke}
     readiness: {},           // date -> {sleep, soreness, energy}
     insights: [],            // نصوص «اتعلمت عنك»
+    favorites: [],           // ids التمارين المفضلة
+    weeklyGoal: null,        // هدف جلسات الأسبوع (null = أيام خطتك)
+    lastSyncAt: null,        // آخر مزامنة ناجحة مع Supabase
     updatedAt: null
   };
 }
 let state = loadLocal();
+function normalizeState(st) {
+  const out = Object.assign(defaultState(), st || {});
+  if (!Array.isArray(out.favorites)) out.favorites = [];
+  ["logs", "sessions", "weightLog", "swimLog", "insights"].forEach((k) => {
+    if (!Array.isArray(out[k])) out[k] = [];
+  });
+  if (!out.prs || typeof out.prs !== "object") out.prs = {};
+  if (!out.readiness || typeof out.readiness !== "object") out.readiness = {};
+  if (!out.assessment || typeof out.assessment !== "object") out.assessment = {};
+  return out;
+}
 function loadLocal() {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+    if (raw) return normalizeState(JSON.parse(raw));
   } catch (e) { /* تخزين غير متاح */ }
   return defaultState();
+}
+const isFavorite = (id) => state.favorites.includes(id);
+function toggleFavorite(id) {
+  const i = state.favorites.indexOf(id);
+  if (i >= 0) state.favorites.splice(i, 1); else state.favorites.push(id);
+  save();
+  return i < 0;
 }
 let syncTimer = null;
 function save() {
@@ -124,14 +195,30 @@ async function signOut() {
   navigate("auth", null, false);
   render();
 }
+let syncState = "idle"; // idle | syncing | ok | error | local
 async function syncToCloud() {
-  if (!supabaseClient || !currentUser) return;
+  if (!supabaseClient || !currentUser) { syncState = "local"; return; }
+  syncState = "syncing";
   try {
-    await supabaseClient.from("fitness_state").upsert(
+    const { error } = await supabaseClient.from("fitness_state").upsert(
       { user_id: currentUser.id, data: state, updated_at: new Date().toISOString() },
       { onConflict: "user_id" }
     );
-  } catch (e) { /* المزامنة هتتعاد مع الحفظ الجاي */ }
+    if (error) { syncState = "error"; return; }
+    syncState = "ok";
+    state.lastSyncAt = new Date().toISOString();
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* تجاهل */ }
+    const el = document.getElementById("sync-status");
+    if (el) el.textContent = syncStatusText();
+  } catch (e) { syncState = "error"; /* المزامنة هتتعاد مع الحفظ الجاي */ }
+}
+function syncStatusText() {
+  if (!CONFIGURED) return "المزامنة السحابية لسه مش مفعّلة — بياناتك محفوظة على الجهاز ده بس. استخدم النسخة الاحتياطية تحت عشان تنقلها.";
+  if (!currentUser) return "إنت بتجرب من غير حساب: بياناتك على الجهاز ده بس ومش بتتزامن. سجّل دخول بجوجل عشان تتزامن، أو خد نسخة احتياطية ملف.";
+  if (syncState === "syncing") return "جاري المزامنة مع حسابك…";
+  if (syncState === "error") return "المزامنة فشلت آخر مرة (غالباً النت). بياناتك سليمة على الجهاز وهتتزامن تلقائياً مع الحفظ الجاي.";
+  if (state.lastSyncAt) return "متزامن مع حسابك ✓ آخر مزامنة ناجحة: " + state.lastSyncAt.slice(0, 16).replace("T", " ");
+  return "مسجل دخولك، والمزامنة بتتم تلقائياً بعد كل حفظ.";
 }
 async function loadFromCloud() {
   if (!supabaseClient || !currentUser) return;
@@ -142,7 +229,7 @@ async function loadFromCloud() {
     const cloudTime = new Date(data.updated_at || 0).getTime();
     const localTime = new Date(state.updatedAt || 0).getTime();
     if (cloudTime > localTime) {
-      state = Object.assign(defaultState(), data.data);
+      state = normalizeState(data.data);
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* تجاهل */ }
     } else {
       syncToCloud();
@@ -566,6 +653,125 @@ function programLabel() {
   if (p.type === "muscle") return "تركيز على " + (MUSCLES[p.muscle] || p.muscle);
   return "";
 }
+/* ============ اختار حسب وقتك وأدواتك + اقتراحات المدرب ============ */
+let picker = { minutes: 45, equip: "gym" };
+let customWorkout = null; // {title, muscles, exercises, minutes, equipLabel}
+const PICKER_EQUIP = [
+  ["gym", "جيم كامل", null],
+  ["dumbbell", "دمبل بس", ["dumbbell", "body"]],
+  ["body", "وزن الجسم بس", ["body"]],
+  ["cable", "كابل وأجهزة", ["cable", "machine"]]
+];
+function generatePickerWorkout() {
+  const count = picker.minutes <= 20 ? 3 : picker.minutes <= 30 ? 4 : picker.minutes <= 45 ? 5 : picker.minutes <= 60 ? 6 : 8;
+  const allowed = (PICKER_EQUIP.find((x) => x[0] === picker.equip) || PICKER_EQUIP[0])[2];
+  const fresh = muscleFreshness();
+  // العضلات الأكثر استشفاءً الأول، مع تفضيل المفضلة داخل كل عضلة
+  const muscleOrder = Object.keys(MUSCLES).sort((a, b) => fresh[b].pct - fresh[a].pct);
+  const picked = [], used = {};
+  let round = 0;
+  while (picked.length < count && round < 4) {
+    for (const m of muscleOrder) {
+      if (picked.length >= count) break;
+      let list = exByMuscle(m).filter((e) => !allowed || allowed.includes(e.equip));
+      list = list.slice().sort((a, b) => isFavorite(b.id) - isFavorite(a.id));
+      const ex = list.find((e) => !used[e.id]);
+      if (ex && (round === 0 || picked.filter((x) => x.muscle === m).length < 2)) {
+        picked.push(ex); used[ex.id] = 1;
+      }
+    }
+    round++;
+  }
+  const muscles = Array.from(new Set(picked.map((e) => e.muscle)));
+  const equipLabel = (PICKER_EQUIP.find((x) => x[0] === picker.equip) || [])[1] || "";
+  customWorkout = {
+    title: "تمرين " + picker.minutes + " دقيقة — " + equipLabel,
+    muscles, exercises: picked, minutes: picker.minutes, equipLabel
+  };
+  return customWorkout;
+}
+function pickerCard() {
+  const w = customWorkout;
+  return '<section class="glass card"><h2>اختار حسب وقتك وأدواتك</h2>' +
+    '<p class="muted">معندكش وقت الخطة الكاملة؟ قولنا عندك كام دقيقة وإيه الأدوات المتاحة، وهنركّب لك تمرين على قدّهم من العضلات الأكثر استشفاءً.</p>' +
+    '<h3>عندك وقت قد إيه؟</h3><div class="chips">' +
+    [20, 30, 45, 60, 90].map((m) => chip(picker.minutes === m, m + " دقيقة", 'data-action="picker-minutes" data-minutes="' + m + '"')).join("") +
+    '</div><h3>الأدوات المتاحة</h3><div class="chips">' +
+    PICKER_EQUIP.map(([k, label]) => chip(picker.equip === k, label, 'data-action="picker-equip" data-equip="' + k + '"')).join("") +
+    '</div><div class="btn-row"><button class="btn btn-primary" data-action="picker-generate">ركّب لي التمرين</button></div>' +
+    (w ? '<div class="notice ok"><strong>' + esc(w.title) + "</strong> — " + w.exercises.length + " تمارين: " +
+      w.exercises.map((e) => esc(e.name)).join("، ") + "</div>" +
+      w.exercises.map(exerciseRow).join("") +
+      '<div class="btn-row"><button class="btn btn-primary" data-action="picker-start">ابدأ التمرين ده ←</button>' +
+      '<button class="btn btn-ghost" data-action="picker-generate">غيّره</button></div>'
+      : "") +
+    "</section>";
+}
+/* المدرب بيتعلم من أيامك المسجلة: بيرتب جلساتك اللي فاتت حسب شبهها
+   بتمرين النهاردة (العضلات المستهدفة والمستشفية) وإحساسك بعدها. */
+function loggedDays() {
+  const days = {};
+  state.logs.forEach((l) => {
+    const d = String(l.date).slice(0, 10);
+    if (!days[d]) days[d] = { date: d, exIds: [], muscles: [] };
+    if (!days[d].exIds.includes(l.exId)) days[d].exIds.push(l.exId);
+    const ex = exById(l.exId);
+    if (ex && !days[d].muscles.includes(ex.muscle)) days[d].muscles.push(ex.muscle);
+  });
+  state.sessions.forEach((x) => {
+    const d = String(x.date).slice(0, 10);
+    if (!days[d]) days[d] = { date: d, exIds: [], muscles: (x.muscles || []).slice() };
+    days[d].title = x.title; days[d].feeling = x.feeling; days[d].pain = x.pain;
+    (x.muscles || []).forEach((m) => { if (!days[d].muscles.includes(m)) days[d].muscles.push(m); });
+  });
+  return Object.values(days).filter((d) => d.muscles.length).sort((a, b) => b.date.localeCompare(a.date));
+}
+function coachSuggestions() {
+  const days = loggedDays();
+  if (days.length < 3) return { ready: false, days: days.length, items: [] };
+  const today = currentWorkout();
+  const fresh = muscleFreshness();
+  const targetMuscles = today.rest ? Object.keys(MUSCLES).filter((m) => fresh[m].pct >= 85) : today.muscles;
+  const scored = days.map((d) => {
+    const overlap = d.muscles.filter((m) => targetMuscles.includes(m)).length;
+    const freshScore = d.muscles.reduce((n, m) => n + (fresh[m] ? fresh[m].pct : 0), 0) / Math.max(1, d.muscles.length);
+    let score = overlap * 40 + freshScore * 0.5;
+    if (d.feeling === "ممتاز ومولع") score += 18;
+    else if (d.feeling === "كويس") score += 10;
+    else if (d.feeling === "مجهد قوي") score -= 14;
+    if (d.pain === "ألم في مفصل") score -= 25;
+    const exercises = d.exIds.map(exById).filter(Boolean);
+    return { day: d, score, overlap, exercises: exercises.length ? exercises : exercisesForMuscles(d.muscles, 6) };
+  }).sort((a, b) => b.score - a.score);
+  const seen = {}, items = [];
+  for (const x of scored) {
+    const key = x.day.muscles.slice().sort().join(",");
+    if (seen[key]) continue;
+    seen[key] = 1;
+    items.push(x);
+    if (items.length >= 3) break;
+  }
+  return { ready: true, days: days.length, items };
+}
+function coachCard() {
+  const c = coachSuggestions();
+  let body = '<section class="glass card"><h2>اقتراحات مدربك</h2>';
+  if (!c.ready) {
+    body += '<p class="muted">المدرب بيحتاج <strong>٣ أيام تمرين مسجلة</strong> على الأقل عشان يبدأ يقترح عليك من تاريخك. عندك لحد دلوقتي <strong>' +
+      c.days + "</strong> " + (c.days === 1 ? "يوم" : "أيام") + " — كمّل تسجيل وهنبدأ نقترح.</p>";
+  } else {
+    body += '<p class="muted">مرتبة حسب شبهها بتمرين النهاردة واستشفاء عضلاتك وإحساسك بعد كل مرة:</p>' +
+      c.items.map((x, i) =>
+        '<div class="row-item"><span class="pill">' + (i + 1) + '</span><div class="grow">' +
+        "<strong>" + esc(x.day.title || ("تمرين " + x.day.muscles.map((m) => MUSCLES[m]).join(" + "))) + "</strong><br>" +
+        '<span class="small muted">عملته يوم ' + esc(x.day.date) + " — " +
+        x.exercises.map((e) => esc(e.name)).join("، ") +
+        (x.day.feeling ? " · إحساسك كان: " + esc(x.day.feeling) : "") + "</span></div>" +
+        '<button class="btn btn-ghost" data-action="coach-start" data-index="' + i + '">اتمرنه</button></div>').join("");
+  }
+  body += '<p class="small muted">بصراحة: المدرب ده بيحسب على جهازك من سجلّك إنت بس، مش ذكاء اصطناعي سحابي ومش بيبعت بياناتك لحد. كل ما سجلت أكتر، اقتراحاته بقت أدق.</p></section>';
+  return body;
+}
 function viewHome() {
   const a = state.assessment, p = state.program, t = calcTargets();
   const w = currentWorkout();
@@ -604,6 +810,7 @@ function viewHome() {
       '<div class="btn-row"><button class="btn btn-primary" data-action="go-today">كمّل تمرين النهاردة</button>' +
       '<button class="btn btn-danger" data-action="cancel-program">إلغاء البرنامج</button></div>' : "") +
     "</section>" +
+    pickerCard() + coachCard() +
     '<h2 class="section-title">كل خدماتك في مكان واحد</h2><section class="pillar-grid">' +
     pillars.map(([v, label, sub]) => '<button class="pillar" data-nav="' + v + '"><strong>' + label + "</strong><span>" + sub + "</span></button>").join("") +
     "</section>" +
@@ -773,7 +980,7 @@ function viewTimeline() {
 
 /* ============ مكتبة التمارين وتفاصيل التمرين ============ */
 let libFilter = "all";
-let figState = { playing: true, speed: 1 };
+let figState = { playing: true, speed: 1, progress: 0 };
 
 /* صور تمارين احترافية (بداية/ذروة الحركة) — Exercise data by RepDB (repdb.co), free tier with attribution */
 const EX_MEDIA_MAIN = { "farmer-carry":1, "plank":1 };
@@ -789,8 +996,16 @@ function exMedia(ex, playing, speed) {
 }
 function figureBlock(ex) {
   const phases = phaseText(ex);
+  const pct = Math.round((figState.progress || 0) * 100);
   return '<div class="figure-wrap"><div class="ex-anim3d" data-exanim="' + ex.id + '" role="img" aria-label="أنيميشن ثلاثي الأبعاد: ' + esc(ex.name) + '"></div>' +
-    '<p class="small muted center" style="margin:.2em 0 0">حركة طبيعية مستمرة — العضلة المستهدفة مضيئة</p></div>' +
+    '<p class="small muted center" style="margin:.2em 0 0">اسحب الشكل بإصبعك عشان تلفّه وتشوف الحركة من كل ناحية — العضلة المستهدفة مضيئة</p></div>' +
+    '<div class="scrub-row">' +
+    '<button class="btn btn-ghost scrub-step" data-action="fig-step" data-step="-0.05" aria-label="ارجع ٥٪">−٥٪</button>' +
+    '<input type="range" id="fig-scrub" min="0" max="1000" step="1" value="' + Math.round((figState.progress || 0) * 1000) +
+    '" aria-label="موضع الحركة — اسحب عشان تقف عند أي نقطة">' +
+    '<button class="btn btn-ghost scrub-step" data-action="fig-step" data-step="0.05" aria-label="قدّم ٥٪">+٥٪</button>' +
+    '<span class="pill" id="fig-pct">' + pct + '٪</span></div>' +
+    '<p class="small muted center" style="margin:0">اسحب الشريط عشان تقف عند أي نقطة في الحركة وتدرسها</p>' +
     '<div class="figure-controls">' +
     '<button class="btn btn-ghost" data-action="fig-toggle">' + (figState.playing ? "⏸ إيقاف" : "▶ تشغيل") + "</button>" +
     [0.5, 1, 1.5].map((s) => '<button class="btn ' + (figState.speed === s ? "btn-primary" : "btn-ghost") +
@@ -799,17 +1014,48 @@ function figureBlock(ex) {
     '<div class="phase-box"><div class="phase">١) ' + esc(phases[0]) + '</div><div class="phase">٢) ' + esc(phases[1]) + "</div>" +
     '<p style="margin:.5em 0 0">الإيقاع: <strong>' + esc(ex.tempo) + "</strong> (نزول-ثبات-طلوع بالثواني) — اتنفس: شهيق وانت نازل، وزفير وانت بتبذل المجهود.</p></div>";
 }
+let libSearch = "";
+let libFavOnly = false;
+function libraryList() {
+  let list = libFilter === "all" ? EXERCISES.slice() : exByMuscle(libFilter);
+  if (libFavOnly) list = list.filter((ex) => isFavorite(ex.id));
+  const q = libSearch.trim().toLowerCase();
+  if (q) {
+    list = list.filter((ex) =>
+      ex.name.toLowerCase().includes(q) ||
+      exNameEn(ex).toLowerCase().includes(q) ||
+      MUSCLES[ex.muscle].includes(q) ||
+      EQUIP_AR[ex.equip].includes(q) ||
+      EQUIP_EN[ex.equip].includes(q) ||
+      exTargets(ex).join(" ").includes(q));
+  }
+  return list;
+}
+function libraryGridHTML() {
+  const list = libraryList();
+  if (!list.length) {
+    return '<p class="muted center">' + (libFavOnly && !state.favorites.length
+      ? "لسه معندكش تمارين مفضلة. افتح أي تمرين واضغط «أضف للمفضلة»."
+      : "مفيش تمرين مطابق لبحثك. جرّب كلمة تانية بالعربي أو الإنجليزي.") + "</p>";
+  }
+  return list.map((ex) => '<button class="ex-card" data-action="open-exercise" data-id="' + ex.id + '">' +
+    '<span class="ex-thumb">' + exMedia(ex, true, 1) + "</span>" +
+    "<strong>" + (isFavorite(ex.id) ? "★ " : "") + esc(ex.name) + "</strong>" +
+    '<span dir="ltr">' + esc(exNameEn(ex)) + "</span>" +
+    "<span>" + MUSCLES[ex.muscle] + " · " + EQUIP_AR[ex.equip] + " · " + ex.sets + "×" + esc(ex.reps) + "</span></button>").join("");
+}
 function viewLibrary() {
-  const list = libFilter === "all" ? EXERCISES : exByMuscle(libFilter);
   return page("مكتبة التمارين",
     '<section class="glass card"><h2>' + EXERCISES.length + ' تمرين متحرك</h2>' +
-    '<p class="muted">اختار العضلة، واضغط أي تمرين عشان تشوف حركته وشرحه والوزن المقترح ليك.</p><div class="chips">' +
-    chip(libFilter === "all", "الكل", 'data-action="lib-filter" data-muscle="all"') +
-    Object.keys(MUSCLES).map((m) => chip(libFilter === m, MUSCLES[m], 'data-action="lib-filter" data-muscle="' + m + '"')).join("") +
-    '</div><div class="ex-grid">' +
-    list.map((ex) => '<button class="ex-card" data-action="open-exercise" data-id="' + ex.id + '">' +
-      '<span class="ex-thumb">' + exMedia(ex, true, 1) + "</span>" +
-      "<strong>" + esc(ex.name) + "</strong><span>" + MUSCLES[ex.muscle] + " · " + ex.sets + "×" + esc(ex.reps) + "</span></button>").join("") +
+    '<p class="muted">دوّر بالعربي أو الإنجليزي، أو اختار العضلة، واضغط أي تمرين عشان تشوف حركته وشرحه والوزن المقترح ليك.</p>' +
+    '<label class="field"><span>ابحث عن تمرين</span>' +
+    '<input type="search" id="lib-search" placeholder="مثال: سكوات أو squat أو صدر أو bench" value="' + esc(libSearch) + '" autocomplete="off"></label>' +
+    '<div class="chips">' +
+    chip(libFilter === "all" && !libFavOnly, "الكل", 'data-action="lib-filter" data-muscle="all"') +
+    chip(libFavOnly, "★ المفضلة (" + state.favorites.length + ")", 'data-action="lib-favorites"') +
+    Object.keys(MUSCLES).map((m) => chip(libFilter === m && !libFavOnly, MUSCLES[m], 'data-action="lib-filter" data-muscle="' + m + '"')).join("") +
+    '</div><p class="small muted" id="lib-count">' + libraryList().length + ' تمرين</p><div class="ex-grid" id="lib-grid">' +
+    libraryGridHTML() +
     "</div></section>",
     { nav: "library", back: false });
 }
@@ -818,17 +1064,33 @@ function viewExercise(id) {
   if (!ex) return viewLibrary();
   const s = suggestedWeight(ex);
   const pr = state.prs[ex.id];
+  const fav = isFavorite(ex.id);
+  const alts = alternativesFor(ex, 4);
   return page(ex.name,
     '<section class="glass card"><h2>' + esc(ex.name) + '</h2>' +
+    '<p class="muted" dir="ltr" style="text-align:right">' + esc(exNameEn(ex)) + "</p>" +
     '<p><span class="pill">' + MUSCLES[ex.muscle] + '</span> <span class="pill">' +
-    ({ barbell: "بار", dumbbell: "دمبل", cable: "كابل", machine: "جهاز", body: "وزن الجسم" }[ex.equip]) + "</span> " +
+    EQUIP_AR[ex.equip] + "</span> " +
     '<span class="pill">' + ex.sets + " × " + esc(ex.reps) + "</span></p>" +
     figureBlock(ex) +
+    '<div class="btn-row"><button class="btn ' + (fav ? "btn-primary" : "btn-ghost") +
+    '" data-action="toggle-favorite" data-id="' + ex.id + '">' +
+    (fav ? "★ في المفضلة — شيله" : "☆ أضف للمفضلة") + "</button></div>" +
+    '<h3>العضلات المستهدفة</h3><div class="chips">' +
+    exTargets(ex).map((t, i) => '<span class="pill ' + (i === 0 ? "good" : "") + '">' + esc(t) + (i === 0 ? " (الأساسية)" : "") + "</span>").join("") +
+    "</div>" +
     "<p><strong>نصيحة الأداء:</strong> " + esc(ex.tip) + "</p>" +
     "<p>الوزن المقترح ليك: <strong>" + (s.weight > 0 ? s.weight + " كجم" : "وزن الجسم") + "</strong> — " + esc(s.why) + "</p>" +
     (s.last ? "<p>آخر مرة: " + s.last.weight + " كجم × " + s.last.reps + " عدة (RPE " + s.last.rpe + ") يوم " + esc(s.last.date.slice(0, 10)) + "</p>" : "") +
-    (pr ? "<p>🏆 رقمك القياسي: <strong>" + pr.weight + " كجم × " + pr.reps + "</strong> يوم " + esc(pr.date.slice(0, 10)) + "</p>" : "") +
+    (pr ? "<p>🏆 أفضل وزن ليك: <strong>" + pr.weight + " كجم × " + pr.reps + "</strong> يوم " + esc(pr.date.slice(0, 10)) + "</p>" : "") +
     '<div class="btn-row"><button class="btn btn-primary" data-action="start-single" data-id="' + ex.id + '">اتمرن التمرين ده ←</button></div>' +
+    "</section>" +
+    '<section class="glass card"><h3>بدائل لنفس العضلة بأدوات تانية</h3>' +
+    '<p class="small muted">لو الأداة مشغولة أو مش متاحة، دي تمارين ' + MUSCLES[ex.muscle] + " البديلة:</p>" +
+    alts.map((a) => '<div class="row-item"><div class="grow"><strong>' + (isFavorite(a.id) ? "★ " : "") + esc(a.name) +
+      '</strong> <span class="pill">' + EQUIP_AR[a.equip] + '</span><br><span class="small muted">' +
+      a.sets + " × " + esc(a.reps) + " — " + esc(exTargets(a).join("، ")) + "</span></div>" +
+      '<button class="btn btn-ghost" data-action="open-exercise" data-id="' + a.id + '">شوفه</button></div>').join("") +
     "</section>", { nav: "more" });
 }
 
@@ -841,7 +1103,7 @@ function startSession(workout) {
     exercises: workout.exercises.slice(), exIndex: 0, setIndex: 0,
     doneSets: 0, startedAt: new Date().toISOString()
   };
-  figState = { playing: true, speed: 1 };
+  figState = { playing: true, speed: 1, progress: 0 };
   navigate("session");
 }
 function viewSession() {
@@ -921,13 +1183,60 @@ function finishSession() {
 }
 
 /* ============ تقدمي ============ */
+function weeklyGoalTarget() {
+  const g = Number(state.weeklyGoal);
+  return g >= 1 && g <= 7 ? g : daysPerWeek();
+}
+function sessionsThisWeek() {
+  return state.sessions.filter((x) => Date.now() - new Date(x.date).getTime() < 7 * 864e5).length;
+}
+function weeklyGoalCard() {
+  const target = weeklyGoalTarget();
+  const done = sessionsThisWeek();
+  const pct = Math.min(100, Math.round(done / target * 100));
+  const r = 52, circ = 2 * Math.PI * r;
+  const filled = circ * Math.min(1, done / target);
+  return '<section class="glass card"><h3>هدفك الأسبوعي</h3><div class="goal-ring-wrap">' +
+    '<svg class="goal-ring" viewBox="0 0 130 130" role="img" aria-label="أنجزت ' + done + " من " + target + ' جلسات هذا الأسبوع">' +
+    '<circle cx="65" cy="65" r="' + r + '" class="ring-bg"/>' +
+    '<circle cx="65" cy="65" r="' + r + '" class="ring-fill" stroke-dasharray="' + filled.toFixed(1) + " " + circ.toFixed(1) + '"/>' +
+    '<text x="65" y="62" class="ring-num">' + done + "/" + target + '</text>' +
+    '<text x="65" y="84" class="ring-lbl">جلسة الأسبوع ده</text></svg>' +
+    '<div class="grow"><p>' + (done >= target
+      ? "<strong>حققت هدفك الأسبوعي 🎉</strong> أي جلسة زيادة بونص، بس متزودش على جسمك."
+      : "فاضلك <strong>" + (target - done) + "</strong> " + (target - done === 1 ? "جلسة" : "جلسات") + " على هدفك (" + pct + "٪).") + "</p>" +
+    '<p class="small muted">الهدف الافتراضي من خطتك (' + daysPerWeek() + ' أيام). عدّله على قد ظروفك:</p>' +
+    '<div class="btn-row"><button class="btn btn-ghost" data-action="goal-minus" aria-label="قلل الهدف">−</button>' +
+    '<button class="btn btn-ghost" disabled>' + target + ' جلسات / أسبوع</button>' +
+    '<button class="btn btn-ghost" data-action="goal-plus" aria-label="زوّد الهدف">+</button></div>' +
+    "</div></div></section>";
+}
+function bestWeights() {
+  const best = {};
+  state.logs.forEach((l) => {
+    const w = Number(l.weight) || 0;
+    if (w <= 0) return;
+    if (!best[l.exId] || w > best[l.exId].weight ||
+        (w === best[l.exId].weight && Number(l.reps) > best[l.exId].reps)) {
+      best[l.exId] = { weight: w, reps: Number(l.reps) || 0, date: l.date };
+    }
+  });
+  Object.keys(state.prs).forEach((id) => {
+    const pr = state.prs[id];
+    if (!best[id] || pr.weight > best[id].weight) best[id] = pr;
+  });
+  return Object.keys(best).map((id) => ({ ex: exById(id), pr: best[id] }))
+    .filter((x) => x.ex)
+    .sort((a, b) => b.pr.weight - a.pr.weight);
+}
 function viewProgress() {
   const counts = weeklySetsByMuscle();
-  const prList = Object.keys(state.prs).map((id) => ({ ex: exById(id), pr: state.prs[id] })).filter((x) => x.ex);
+  const prList = bestWeights();
   const lastWeight = state.weightLog.length ? state.weightLog[state.weightLog.length - 1] : null;
   const firstWeight = state.weightLog.length ? state.weightLog[0] : null;
   const weekSessions = state.sessions.filter((s) => Date.now() - new Date(s.date).getTime() < 7 * 864e5).length;
   return page("تقدمي",
+    weeklyGoalCard() +
     '<section class="glass card"><h2>أرقامك</h2><div class="stat-grid">' +
     '<div class="stat"><span class="num">' + state.sessions.length + '</span><span class="lbl">تمرين منجز</span></div>' +
     '<div class="stat"><span class="num">' + weekSessions + '</span><span class="lbl">تمرين الأسبوع ده</span></div>' +
@@ -941,10 +1250,11 @@ function viewProgress() {
     (state.weightLog.length ? "<p class=\"small muted\">آخر تسجيلات: " +
       state.weightLog.slice(-5).map((w) => w.date + ": " + w.kg + " كجم").join(" — ") + "</p>" : "") +
     "</section>" +
-    '<section class="glass card"><h3>🏆 أرقامك القياسية</h3>' +
-    (prList.length ? "<table><tr><th>التمرين</th><th>الوزن</th><th>العدات</th><th>التاريخ</th></tr>" +
-      prList.map((x) => "<tr><td>" + esc(x.ex.name) + "</td><td>" + x.pr.weight + " كجم</td><td>" + x.pr.reps + "</td><td>" + esc(x.pr.date.slice(0, 10)) + "</td></tr>").join("") + "</table>"
-      : '<p class="muted">لسه مفيش أرقام قياسية. أول تمرين تسجله هيبقى بداية أرقامك.</p>') +
+    '<section class="glass card"><h3>🏆 أفضل أوزانك لكل تمرين</h3>' +
+    (prList.length ? "<table><tr><th>التمرين</th><th>أفضل وزن</th><th>العدات</th><th>التاريخ</th></tr>" +
+      prList.map((x) => "<tr><td>" + esc(x.ex.name) + "</td><td><strong>" + x.pr.weight + " كجم</strong></td><td>" + x.pr.reps + "</td><td>" + esc(String(x.pr.date).slice(0, 10)) + "</td></tr>").join("") + "</table>" +
+      '<p class="small muted">دي أعلى أوزان سجلتها فعلاً في كل تمرين، وبتتحدث لوحدها مع كل مجموعة جديدة.</p>'
+      : '<p class="muted">لسه مفيش أوزان مسجلة. أول تمرين تسجله هيبقى بداية أرقامك.</p>') +
     "</section>" +
     '<section class="glass card"><h3>حجم التدريب الأسبوعي لكل عضلة</h3>' +
     '<p class="small muted">MEV = أقل حجم يجيب نتيجة، MAV = الحجم الأمثل، MRV = أقصى حجم تقدر تستشفى منه.</p>' +
@@ -1046,13 +1356,20 @@ function viewMore() {
       '</strong><br><span class="small muted">' + sub + '</span></div>' +
       '<button class="btn btn-ghost" data-nav="' + v + '">افتح</button></div>').join("") +
     "</section>" +
+    '<section class="glass card"><h3>النسخة الاحتياطية والمزامنة</h3>' +
+    '<p id="sync-status">' + esc(syncStatusText()) + "</p>" +
+    '<p class="small muted">النسخة الاحتياطية ملف JSON فيه كل بياناتك (التقييم، السجل، المفضلة، الأهداف). نزّله واحتفظ بيه، واستورده على أي جهاز — الاستيراد بيدمج مع بياناتك الحالية ومش بيمسحها.</p>' +
+    '<div class="btn-row"><button class="btn btn-primary" data-action="export-backup">⬇ تنزيل نسخة احتياطية</button>' +
+    '<button class="btn btn-ghost" data-action="import-backup">⬆ استيراد نسخة</button></div>' +
+    '<input type="file" id="backup-file" accept="application/json,.json" hidden>' +
+    "</section>" +
     '<section class="glass card"><h3>إعدادات</h3><div class="btn-row">' +
     '<button class="btn btn-ghost" data-action="redo-assessment">إعادة التقييم</button>' +
     (state.program ? '<button class="btn btn-danger" data-action="cancel-program">إلغاء البرنامج</button>' : "") +
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٥ — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٦ — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
@@ -1138,6 +1455,81 @@ function viewDiary() {
     { nav: "progress" });
 }
 
+/* ============ النسخة الاحتياطية: تصدير واستيراد ودمج ============ */
+function exportBackup() {
+  const payload = {
+    app: "fitness-sport", version: 6,
+    exportedAt: new Date().toISOString(), data: state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "fitness-backup-" + todayKey() + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast("اتنزلت النسخة الاحتياطية ✓ احتفظ بيها في مكان آمن");
+}
+function mergeStates(incoming) {
+  const inc = normalizeState(incoming);
+  const unionBy = (a, b) => {
+    const seen = {}, out = [];
+    a.concat(b).forEach((x) => {
+      const k = JSON.stringify(x);
+      if (!seen[k]) { seen[k] = 1; out.push(x); }
+    });
+    return out;
+  };
+  const newer = new Date(inc.updatedAt || 0) > new Date(state.updatedAt || 0) ? inc : state;
+  const merged = normalizeState(Object.assign({}, state, {
+    assessment: newer.assessment,
+    assessmentDone: state.assessmentDone || inc.assessmentDone,
+    program: newer.program,
+    weeklyGoal: newer.weeklyGoal,
+    logs: unionBy(state.logs, inc.logs).sort((a, b) => String(a.date).localeCompare(String(b.date))),
+    sessions: unionBy(state.sessions, inc.sessions).sort((a, b) => String(a.date).localeCompare(String(b.date))),
+    weightLog: unionBy(state.weightLog, inc.weightLog),
+    swimLog: unionBy(state.swimLog, inc.swimLog),
+    insights: unionBy(state.insights, inc.insights).slice(0, 30),
+    favorites: Array.from(new Set(state.favorites.concat(inc.favorites))),
+    readiness: Object.assign({}, inc.readiness, state.readiness),
+    preview: state.preview
+  }));
+  merged.prs = Object.assign({}, inc.prs);
+  Object.keys(state.prs).forEach((id) => {
+    if (!merged.prs[id] || state.prs[id].weight > merged.prs[id].weight) merged.prs[id] = state.prs[id];
+  });
+  return merged;
+}
+function importBackupFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      const data = parsed && parsed.data ? parsed.data : parsed;
+      if (!data || typeof data !== "object" || (!data.assessment && !data.logs && !data.sessions)) {
+        toast("الملف ده مش نسخة احتياطية من البرنامج");
+        return;
+      }
+      const inc = normalizeState(data);
+      confirmModal("استيراد النسخة الاحتياطية؟",
+        "الملف فيه " + inc.sessions.length + " تمرين و" + inc.logs.length +
+        " مجموعة مسجلة. هيندمجوا مع بياناتك الحالية من غير ما حاجة تتمسح.",
+        "أيوه، ادمجها", () => {
+          state = mergeStates(inc);
+          save();
+          toast("اتدمجت النسخة الاحتياطية ✓");
+          go(state.assessmentDone ? "more" : "assessment");
+        });
+    } catch (e) {
+      toast("معرفناش نقرا الملف — اتأكد إنه ملف النسخة الاحتياطية JSON");
+    }
+  };
+  reader.readAsText(file);
+}
+
 /* ============ التوجيه والرجوع ============ */
 let route = { view: "auth", param: null };
 let historyDepth = 0;
@@ -1184,7 +1576,16 @@ function render() {
   app.innerHTML = (views[view] || viewHome)();
   if (window.ExAnim3D) document.querySelectorAll("[data-exanim]").forEach((el) => {
     const ex = exById(el.dataset.exanim);
-    if (ex) ExAnim3D.mount(el, ex, { playing: figState.playing, speed: figState.speed });
+    if (ex) ExAnim3D.mount(el, ex, {
+      playing: figState.playing, speed: figState.speed, progress: figState.progress || 0,
+      onProgress: (frac) => {
+        figState.progress = frac;
+        const slider = document.getElementById("fig-scrub");
+        const label = document.getElementById("fig-pct");
+        if (slider && document.activeElement !== slider) slider.value = Math.round(frac * 1000);
+        if (label) label.textContent = Math.round(frac * 100) + "٪";
+      }
+    });
   });
 }
 
@@ -1264,10 +1665,55 @@ document.addEventListener("click", (e) => {
         save(); toast("اتلغى تمرين النهاردة — الراحة جزء من الخطة"); go("home");
       });
   }
-  else if (action === "open-exercise") { figState = { playing: true, speed: 1 }; go("exercise", btn.dataset.id); }
-  else if (action === "lib-filter") { libFilter = btn.dataset.muscle; render(); }
-  else if (action === "fig-toggle") { figState.playing = !figState.playing; render(); }
-  else if (action === "fig-speed") { figState.speed = Number(btn.dataset.speed); render(); }
+  else if (action === "open-exercise") { figState = { playing: true, speed: 1, progress: 0 }; go("exercise", btn.dataset.id); }
+  else if (action === "lib-filter") { libFilter = btn.dataset.muscle; libFavOnly = false; render(); }
+  else if (action === "lib-favorites") { libFavOnly = !libFavOnly; render(); }
+  else if (action === "toggle-favorite") {
+    const added = toggleFavorite(btn.dataset.id);
+    toast(added ? "اتضاف للمفضلة ★" : "اتشال من المفضلة");
+    render();
+  }
+  else if (action === "fig-toggle") {
+    figState.playing = !figState.playing;
+    if (window.ExAnim3D) ExAnim3D.setAll(figState.playing, figState.speed);
+    btn.textContent = figState.playing ? "⏸ إيقاف" : "▶ تشغيل";
+  }
+  else if (action === "fig-speed") {
+    figState.speed = Number(btn.dataset.speed);
+    if (window.ExAnim3D) ExAnim3D.setAll(figState.playing, figState.speed);
+    $$("[data-action='fig-speed']").forEach((b) => {
+      b.className = "btn " + (Number(b.dataset.speed) === figState.speed ? "btn-primary" : "btn-ghost");
+    });
+  }
+  else if (action === "fig-step") {
+    figState.playing = false;
+    if (window.ExAnim3D) figState.progress = ExAnim3D.stepAll(Number(btn.dataset.step));
+    else figState.progress = ((figState.progress || 0) + Number(btn.dataset.step) + 1) % 1;
+    const slider = document.getElementById("fig-scrub");
+    const label = document.getElementById("fig-pct");
+    if (slider) slider.value = Math.round(figState.progress * 1000);
+    if (label) label.textContent = Math.round(figState.progress * 100) + "٪";
+    const toggle = $("[data-action='fig-toggle']");
+    if (toggle) toggle.textContent = "▶ تشغيل";
+  }
+  else if (action === "picker-minutes") { picker.minutes = Number(btn.dataset.minutes); customWorkout = null; render(); }
+  else if (action === "picker-equip") { picker.equip = btn.dataset.equip; customWorkout = null; render(); }
+  else if (action === "picker-generate") { generatePickerWorkout(); render(); }
+  else if (action === "picker-start") {
+    if (!customWorkout) generatePickerWorkout();
+    startSession(customWorkout);
+  }
+  else if (action === "coach-start") {
+    const item = coachSuggestions().items[Number(btn.dataset.index)];
+    if (item) startSession({
+      title: item.day.title || ("تمرين " + item.day.muscles.map((m) => MUSCLES[m]).join(" + ")),
+      muscles: item.day.muscles, exercises: item.exercises
+    });
+  }
+  else if (action === "goal-plus") { state.weeklyGoal = Math.min(7, weeklyGoalTarget() + 1); save(); render(); }
+  else if (action === "goal-minus") { state.weeklyGoal = Math.max(1, weeklyGoalTarget() - 1); save(); render(); }
+  else if (action === "export-backup") exportBackup();
+  else if (action === "import-backup") { const f = document.getElementById("backup-file"); if (f) f.click(); }
   else if (action === "start-session") startSession(currentWorkout());
   else if (action === "start-single") {
     const ex = exById(btn.dataset.id);
@@ -1356,6 +1802,33 @@ document.addEventListener("input", (e) => {
   if (slider) {
     const label = $("#rd-" + slider.dataset.readiness + "-val");
     if (label) label.textContent = slider.value;
+    return;
+  }
+  if (e.target.id === "fig-scrub") {
+    figState.playing = false;
+    figState.progress = Number(e.target.value) / 1000;
+    if (window.ExAnim3D) {
+      ExAnim3D.setAll(false, figState.speed);
+      ExAnim3D.setProgressAll(figState.progress);
+    }
+    const label = document.getElementById("fig-pct");
+    if (label) label.textContent = Math.round(figState.progress * 100) + "٪";
+    const toggle = $("[data-action='fig-toggle']");
+    if (toggle) toggle.textContent = "▶ تشغيل";
+    return;
+  }
+  if (e.target.id === "lib-search") {
+    libSearch = e.target.value;
+    const grid = document.getElementById("lib-grid");
+    const count = document.getElementById("lib-count");
+    if (grid) grid.innerHTML = libraryGridHTML();
+    if (count) count.textContent = libraryList().length + " تمرين";
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "backup-file" && e.target.files && e.target.files[0]) {
+    importBackupFile(e.target.files[0]);
+    e.target.value = "";
   }
 });
 

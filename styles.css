@@ -304,3 +304,20 @@ body{font-size:17px}
 
 .ex-anim3d{width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/.92}
 .ex-anim3d canvas{display:block;width:100%;height:100%}
+
+/* ===== v6: مشغّل الحركة، البحث، هدف الأسبوع ===== */
+.scrub-row{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
+.scrub-row input[type=range]{flex:1;min-width:0;height:44px}
+.scrub-step{padding:8px 14px;min-height:44px;flex:none}
+#fig-pct{flex:none;min-width:52px;text-align:center}
+.ex-anim3d canvas{touch-action:none;cursor:grab}
+input[type=search]{width:100%;font:inherit;padding:13px 16px;border-radius:14px;color:var(--ink);
+  border:2px solid var(--border-dark);background:rgba(255,255,255,.88)}
+.goal-ring-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.goal-ring-wrap .grow{flex:1;min-width:200px}
+.goal-ring{width:140px;height:140px;flex:none;transform:rotate(-90deg)}
+.goal-ring .ring-bg{fill:none;stroke:rgba(16,21,28,.14);stroke-width:13}
+.goal-ring .ring-fill{fill:none;stroke:#10151c;stroke-width:13;stroke-linecap:round;transition:stroke-dasharray .4s}
+.goal-ring text{transform:rotate(90deg);transform-origin:65px 65px;text-anchor:middle;fill:var(--ink)}
+.goal-ring .ring-num{font-size:30px;font-weight:900}
+.goal-ring .ring-lbl{font-size:12.5px;font-weight:700;fill:var(--muted)}

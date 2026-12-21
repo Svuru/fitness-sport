@@ -1,7 +1,7 @@
-const CACHE = "fitness-v1";
+const CACHE = "fitness-v6";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./config.js",
-  "./manifest.webmanifest", "./bg.svg", "./icons/icon.svg",
+  "./manifest.webmanifest", "./bg.svg", "./icons/icon.svg", "./anim3d.js", "./vendor/three.min.js",
   "./privacy.html", "./version.json"
 ];
 self.addEventListener("install", (e) => {
