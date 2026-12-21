@@ -195,13 +195,23 @@ function topbar(title, showBack) {
     (showBack ? '<button class="back-btn" data-action="back" aria-label="رجوع">→ رجوع</button>' : "") +
     '<span class="title">' + esc(title) + "</span></div>";
 }
+function navIcon(n){
+  const paths={
+    home:'<path d="M4 11 12 4l8 7v9h-6v-6H10v6H4z"/>',
+    dumbbell:'<path d="M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10"/>',
+    grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    chart:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    more:'<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>'
+  };
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[n]+'</svg>';
+}
 function bottomNav(active) {
   const items = [
-    ["today", "🏋️", "اليوم"], ["week", "📅", "أسبوعي"],
-    ["progress", "📈", "تقدمي"], ["more", "☰", "المزيد"]
+    ["home", "home", "الرئيسية"], ["today", "dumbbell", "تمريني"],
+    ["library", "grid", "التمارين"], ["progress", "chart", "تقدمي"], ["more", "more", "المزيد"]
   ];
   return '<nav class="bottom-nav" aria-label="التنقل الرئيسي">' + items.map(([v, ic, label]) =>
-    '<button data-nav="' + v + '"' + (active === v ? ' class="active"' : "") + '><span class="ic">' + ic + "</span>" + label + "</button>"
+    '<button data-nav="' + v + '"' + (active === v ? ' class="active" aria-current="page"' : "") + '><span class="ic">' + navIcon(ic) + "</span>" + label + "</button>"
   ).join("") + "</nav>";
 }
 function page(title, body, opts) {
@@ -242,7 +252,8 @@ function figureSVG(ex, playing, speed) {
     '<line x1="200" y1="198" x2="200" y2="112" stroke="#10151c" stroke-width="26" stroke-linecap="round"/>' +
     '<circle cx="200" cy="82" r="27" fill="#f2f4f7" stroke="#10151c" stroke-width="6"/>' +
     '<path d="M176 74 a27 27 0 0 1 48 0" fill="none" stroke="#10151c" stroke-width="7" stroke-linecap="round"/>' +
-    '<circle cx="200" cy="140" r="17" fill="rgba(255,255,255,.35)"/>' +
+    '<ellipse cx="200" cy="312" rx="105" ry="11" fill="rgba(16,21,28,.18)"/>' +
+    '<circle class="muscle-glow" cx="200" cy="140" r="20" fill="rgba(255,255,255,.55)"/>' +
     '<g class="limb arm-l"><line x1="188" y1="122" x2="140" y2="162" ' + limbFar + '/>' +
     '<g class="limb fore-l"><line x1="140" y1="162" x2="112" y2="196" ' + limbFar + '/></g></g>' +
     '<g class="limb arm-r"><line x1="212" y1="122" x2="262" y2="162" ' + limb + '/>' +
@@ -556,22 +567,50 @@ function programLabel() {
   return "";
 }
 function viewHome() {
-  const a = state.assessment;
-  const p = state.program;
+  const a = state.assessment, p = state.program, t = calcTargets();
+  const w = currentWorkout();
+  const fresh = muscleFreshness();
+  const readyMuscles = Object.keys(MUSCLES).filter((m) => fresh[m].pct >= 85).length;
+  const weekSessions = state.sessions.filter((x) => Date.now() - new Date(x.date).getTime() < 7 * 864e5).length;
+  const hero = w.rest
+    ? '<div class="hero-copy"><span class="hero-tag">النهاردة</span><h2>يوم راحة واستشفاء</h2><p>العضل بيكبر وانت مرتاح. مشي خفيف، مية، ونوم كويس — وبكرة نرجع أقوى.</p></div>' +
+      '<div class="btn-row"><button class="btn btn-light" data-nav="swimming">سباحة خفيفة</button><button class="btn btn-outline-light" data-nav="week">شوف أسبوعك</button></div>'
+    : '<div class="hero-copy"><span class="hero-tag">تمرين النهاردة</span><h2>' + esc(w.title) + '</h2><p>' +
+      w.muscles.map((m) => MUSCLES[m]).join(" + ") + " · " + w.exercises.length + " تمارين · حوالي " +
+      (w.exercises.length * 9) + " دقيقة</p></div>" +
+      '<div class="hero-exs">' + w.exercises.slice(0, 4).map((e) => '<span>' + esc(e.name) + "</span>").join("") + "</div>" +
+      '<button class="btn btn-light btn-block btn-lg" data-action="start-session">ابدأ التمرين دلوقتي</button>';
+  const pillars = [
+    ["programs", "برامج حسب الهدف", "بناء عضل، خسارة دهون، قوة، صدر ودراع"],
+    ["library", "مكتبة التمارين", EXERCISES.length + " تمرين متحرك بشرح الأداء"],
+    ["nutrition", "التغذية", fmt(t.calories) + " سعرة · " + fmt(t.protein) + " جم بروتين يومياً"],
+    ["diary", "يوميات التمرين", state.sessions.length + " تمرين منجز لحد دلوقتي"],
+    ["encyclopedia", "الموسوعة", "افهم جسمك: عضل، استشفاء، أكل، نوم"],
+    ["timeline", "نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"]
+  ];
   return page("أهلاً " + (a.name || "بيك"),
+    '<section class="hero">' + hero + "</section>" +
+    '<section class="dash-stats">' +
+    '<button class="dash-stat" data-nav="week"><strong>' + weekSessions + "/" + daysPerWeek() + '</strong><span>تمارين الأسبوع</span></button>' +
+    '<button class="dash-stat" data-nav="progress"><strong>' + readyMuscles + "/" + Object.keys(MUSCLES).length + '</strong><span>عضلات مستشفية</span></button>' +
+    '<button class="dash-stat" data-nav="nutrition"><strong>' + fmt(t.protein) + ' جم</strong><span>بروتين النهاردة</span></button>' +
+    "</section>" +
     '<section class="glass card"><h2>عايز تعمل إيه النهاردة؟</h2>' +
-    '<p class="muted">اختار واحدة، وهنكمل معاك من هناك. اختيارك بيبان عليه «ده اختيارك».</p>' +
-    choiceCard(p && p.type === "today", "🏋️ تمرين النهاردة بس", "تمرين واحد جاهز على مقاسك من خطتك الأسبوعية", 'data-action="choose-today"') +
-    choiceCard(p && p.type === "duration", "📅 برنامج تدريب بمدة", "شهر، شهرين، ٣، ٦ شهور أو سنة — خطة كاملة بهدف واضح", 'data-action="choose-duration"') +
-    choiceCard(p && p.type === "muscle", "🎯 أدرّب عضلة معينة", "اختار عضلة وهنعملها تمرين مركز النهاردة", 'data-action="choose-muscle"') +
-    (p ? '<div class="notice ok">برنامجك الحالي: <strong>' + esc(programLabel()) + "</strong> — من " + esc((p.startedAt || "").slice(0, 10)) + "</div>" +
-      '<div class="btn-row"><button class="btn btn-primary" data-action="go-today">كمّل تمرين النهاردة ←</button>' +
+    '<p class="muted">٣ اختيارات بس، واختيارك بيبان عليه «ده اختيارك».</p>' +
+    choiceCard(p && p.type === "today", "تمرين النهاردة بس", "تمرين واحد جاهز على مقاسك من خطتك الأسبوعية", 'data-action="choose-today"') +
+    choiceCard(p && p.type === "duration", "برنامج تدريب بمدة", "شهر لحد سنة — خطة كاملة بهدف واضح ومتابعة", 'data-action="choose-duration"') +
+    choiceCard(p && p.type === "muscle", "أدرّب عضلة معينة", "تمرين مركز لعضلة واحدة حسب استشفائها", 'data-action="choose-muscle"') +
+    (p ? '<div class="notice ok">برنامجك الحالي: <strong>' + esc(programLabel()) + "</strong></div>" +
+      '<div class="btn-row"><button class="btn btn-primary" data-action="go-today">كمّل تمرين النهاردة</button>' +
       '<button class="btn btn-danger" data-action="cancel-program">إلغاء البرنامج</button></div>' : "") +
     "</section>" +
-    '<section class="glass card"><h3>نتيجة بعد قد إيه؟</h3>' +
-    '<p class="muted">اختار العضلات والمدة، وهنقولك بصراحة إيه الممكن وإيه الذكي.</p>' +
-    '<button class="btn btn-ghost btn-block" data-nav="timeline">شوف التوقعات الصريحة ←</button></section>',
-    { nav: "today", back: false });
+    '<h2 class="section-title">كل خدماتك في مكان واحد</h2><section class="pillar-grid">' +
+    pillars.map(([v, label, sub]) => '<button class="pillar" data-nav="' + v + '"><strong>' + label + "</strong><span>" + sub + "</span></button>").join("") +
+    "</section>" +
+    '<section class="glass card sport-row">' +
+    '<button class="sport" data-nav="football"><strong>كرة قدم</strong><span>تبدأ في مارس — تجهيز رجلين لحد وقتها</span></button>' +
+    '<button class="sport" data-nav="swimming"><strong>سباحة</strong><span>أنواع وتدريبات وسجل مسافة</span></button></section>',
+    { nav: "home", back: false });
 }
 function viewDuration() {
   const p = state.program;
@@ -749,11 +788,16 @@ function figureBlock(ex) {
 function viewLibrary() {
   const list = libFilter === "all" ? EXERCISES : exByMuscle(libFilter);
   return page("مكتبة التمارين",
-    '<section class="glass card"><h2>' + EXERCISES.length + ' تمرين برسوم متحركة</h2><div class="chips">' +
+    '<section class="glass card"><h2>' + EXERCISES.length + ' تمرين متحرك</h2>' +
+    '<p class="muted">اختار العضلة، واضغط أي تمرين عشان تشوف حركته وشرحه والوزن المقترح ليك.</p><div class="chips">' +
     chip(libFilter === "all", "الكل", 'data-action="lib-filter" data-muscle="all"') +
     Object.keys(MUSCLES).map((m) => chip(libFilter === m, MUSCLES[m], 'data-action="lib-filter" data-muscle="' + m + '"')).join("") +
-    "</div>" + list.map(exerciseRow).join("") + "</section>",
-    { nav: "more" });
+    '</div><div class="ex-grid">' +
+    list.map((ex) => '<button class="ex-card" data-action="open-exercise" data-id="' + ex.id + '">' +
+      '<span class="ex-thumb">' + figureSVG(ex, true, 1) + "</span>" +
+      "<strong>" + esc(ex.name) + "</strong><span>" + MUSCLES[ex.muscle] + " · " + ex.sets + "×" + esc(ex.reps) + "</span></button>").join("") +
+    "</div></section>",
+    { nav: "library", back: false });
 }
 function viewExercise(id) {
   const ex = exById(id);
@@ -967,11 +1011,16 @@ function viewMore() {
     ? "مسجل دخولك بـ " + esc(currentUser.email || "")
     : state.preview ? "بتجرب من غير حساب — بياناتك على جهازك بس" : "";
   const items = [
-    ["library", "🏋️ مكتبة التمارين", EXERCISES.length + " تمرين برسوم متحركة وشرح"],
-    ["timeline", "⏱️ نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"],
-    ["football", "⚽ كرة قدم", "تبدأ في مارس — تجهيز رجلين لحد وقتها"],
-    ["swimming", "🏊 سباحة", "أنواع وتدريبات وسجل مسافة"],
-    ["summary", "🧠 البرنامج اتعلم عنك", "صورتك وسعراتك وبروتينك"]
+    ["programs", "برامج حسب الهدف", "اختر هدفك وهنبني الخطة عليه"],
+    ["library", "مكتبة التمارين", EXERCISES.length + " تمرين برسوم متحركة وشرح"],
+    ["nutrition", "التغذية والسعرات", "أكلك اليومي على مقاس هدفك"],
+    ["diary", "يوميات التمرين", "سجل تمارينك ووزنك وسباحتك"],
+    ["encyclopedia", "الموسوعة", "معلومات موثوقة عن التمرين والأكل والاستشفاء"],
+    ["week", "خطتي الأسبوعية", "أيام التمرين والراحة وخريطة الاستشفاء"],
+    ["timeline", "نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"],
+    ["football", "كرة قدم", "تبدأ في مارس — تجهيز رجلين لحد وقتها"],
+    ["swimming", "سباحة", "أنواع وتدريبات وسجل مسافة"],
+    ["summary", "البرنامج اتعلم عنك", "صورتك وسعراتك وبروتينك"]
   ];
   return page("المزيد",
     '<section class="glass card"><h2>' + esc(state.assessment.name || "حسابك") + "</h2>" +
@@ -989,8 +1038,90 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١</p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٣</p></section>',
     { nav: "more", back: false });
+}
+
+
+/* ============ برامج حسب الهدف / تغذية / موسوعة / يوميات ============ */
+const GOAL_PROGRAMS = [
+  ["بناء كتلة عضلية", "duration", 6, "حجم تدريب عالي وبروتين عالي وفائض سعرات محسوب — للضخامة النظيفة."],
+  ["خسارة دهون مع الحفاظ على العضل", "duration", 3, "عجز سعرات معتدل وبروتين عالي وتمارين مقاومة عشان تخس دهون مش عضل."],
+  ["قوة بدنية", "duration", 3, "أوزان تقيلة وعدات قليلة في التمارين الأساسية: سكوات، ديدليفت، بنش."],
+  ["صدر ودراع ضخمة", "muscle", "chest", "تركيز إضافي على الصدر والدراع مع باقي الجسم في الخطة الأسبوعية."],
+  ["ضهر عريض", "muscle", "back", "سحب علوي وتجديف بأنواعه عشان عرض وسمك الضهر."],
+  ["رجلين قوية للكورة", "muscle", "legs", "تجهيز الرجلين لموسم كرة القدم في مارس من غير إصابات."]
+];
+function viewPrograms() {
+  const p = state.program;
+  return page("برامج حسب الهدف",
+    '<section class="glass card"><h2>اختار هدفك، والخطة هتتبني عليه</h2>' +
+    '<p class="muted">كل برنامج بيستخدم تقييمك وصحتك ووقتك، وبيتعدل من تسجيلك كل تمرين. تقدر تلغي أو تغير في أي وقت.</p>' +
+    GOAL_PROGRAMS.map(([label, type, val, sub], i) => {
+      const sel = p && ((type === "duration" && p.type === "duration" && p.months === val) ||
+        (type === "muscle" && p.type === "muscle" && p.muscle === val));
+      return choiceCard(sel, label, sub, 'data-action="set-goal-program" data-index="' + i + '"');
+    }).join("") +
+    '<button class="btn btn-ghost btn-block" data-nav="duration">أو اختار مدة البرنامج بنفسك</button></section>',
+    { nav: "home" });
+}
+function viewNutrition() {
+  const t = calcTargets();
+  const foods = [
+    ["صدور فراخ مشوية (١٠٠ جم)", 165, 31], ["بيضة مسلوقة", 78, 6],
+    ["تونة في مية (علبة)", 190, 40], ["زبادي يوناني (١٧٠ جم)", 100, 17],
+    ["عدس مطبوخ (كوب)", 230, 18], ["فول مدمس (كوب)", 300, 15],
+    ["أرز مطبوخ (كوب)", 205, 4], ["شوفان (٥٠ جم)", 190, 6],
+    ["لبن كامل (كوب)", 150, 8], ["جبنة قريش (١٠٠ جم)", 98, 11],
+    ["سلمون (١٠٠ جم)", 208, 20], ["موزة", 105, 1]
+  ];
+  const perMeal = Math.round(t.protein / 4);
+  return page("التغذية",
+    '<section class="hero hero-sm"><div class="hero-copy"><span class="hero-tag">أكلك النهاردة</span>' +
+    "<h2>" + fmt(t.calories) + " سعرة · " + fmt(t.protein) + " جم بروتين</h2><p>" + esc(t.note) +
+    ". قسم البروتين على ٤ وجبات، حوالي " + perMeal + " جم في الوجبة.</p></div></section>" +
+    '<section class="glass card"><h3>يوم أكل نموذجي على هدفك</h3>' +
+    [["فطار", "بيض + جبنة قريش + عيش بلدي + خضار"],
+     ["غدا", "فراخ أو لحمة أو سمك + أرز أو بطاطس + سلطة كبيرة"],
+     ["قبل التمرين بساعتين", "وجبة فيها كربوهيدرات وبروتين معتدل ومية كفاية"],
+     ["بعد التمرين", "بروتين سريع الامتصاص + كربوهيدرات تعوض طاقتك"],
+     ["عشا", "زبادي يوناني أو تونة + خضار، وبروتينك يكتمل قبل النوم"]]
+     .map(([n, d]) => '<div class="row-item"><div class="grow"><strong>' + n + '</strong><br><span class="small muted">' + d + "</span></div></div>").join("") +
+    '<p class="small muted">اشرب مية على مدار اليوم، وقلل المشروبات السكرية. المكملات إضافة مش أساس: الأكل والنوم والتمرين هم الأساس.</p></section>' +
+    '<section class="glass card"><h3>أطعمة بروتينها عالي</h3><table><tr><th>الأكل</th><th>سعرات</th><th>بروتين</th></tr>' +
+    foods.map(([n, c, pr]) => "<tr><td>" + n + "</td><td>" + c + "</td><td>" + pr + " جم</td></tr>").join("") +
+    "</table></section>",
+    { nav: "more" });
+}
+function viewEncyclopedia() {
+  const articles = [
+    ["إزاي العضل بيكبر؟", "التمرين بيكسر ألياف العضل كسر بسيط، والأكل والراحة بيبنوها أكبر. عشان كده الزيادة التدريجية في الوزن أو العدات، مع بروتين كفاية ونوم ٧-٩ ساعات، هي معادلة النمو الحقيقية."],
+    ["الاستشفاء أهم من التمرين نفسه", "نفس العضلة محتاجة ٤٨-٧٢ ساعة بعد تمرين تقيل. علامات نقص الاستشفاء: أوزانك بتنزل، نومك وحش، ووجع مستمر. الحل: أسبوع تخفيف بأوزان ٦٠٪."],
+    ["البروتين: كام وليه؟", "لبناء العضل استهدف حوالي ١.٦-٢.٢ جم بروتين لكل كيلو من وزن جسمك يومياً، متقسمة على وجباتك. أكتر من كده مش هيزود عضل، بس ممكن يساعدك تشبع."],
+    ["الإحماء الصحيح", "٥ دقائق حركة خفيفة، وبعدين مجموعات إحماء بأوزان متدرجة في أول تمرين. الإحماء بيحمي مفاصلك وبيخلي أول مجموعة شغل أقوى."],
+    ["ألم العضلات ولا إصابة؟", "وجع العضلات بعد يوم أو اتنين طبيعي. الألم الحاد في مفصل أو أثناء الحركة مش طبيعي: وقف التمرين، خفف، ولو استمر استشير دكتور."],
+    ["ثبات الوزن مش فشل", "لو وزنك ثابت وقوتك بتزيد وشكلك بيتحسن، إنت بتخسر دهون وبتبني عضل في نفس الوقت. صورك وقياساتك أصدق من الميزان لوحده."]
+  ];
+  return page("الموسوعة",
+    '<section class="glass card"><h2>افهم جسمك وتمرينك</h2>' +
+    articles.map(([n, d]) => '<article class="article"><h3>' + n + "</h3><p>" + d + "</p></article>").join("") +
+    '<p class="small muted">معلومات عامة للتعلم، مش بديل عن استشارة طبية لو عندك حالة صحية.</p></section>',
+    { nav: "more" });
+}
+function viewDiary() {
+  const items = [];
+  state.sessions.forEach((x) => items.push({ date: x.date, kind: "تمرين", text: x.title + " — " + x.sets + " مجموعة" + (x.feeling ? " · إحساسك: " + x.feeling : "") }));
+  state.weightLog.forEach((x) => items.push({ date: x.date, kind: "وزن", text: x.kg + " كجم" }));
+  state.swimLog.forEach((x) => items.push({ date: x.date, kind: "سباحة", text: x.meters + " متر " + x.stroke }));
+  items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return page("يوميات التمرين",
+    '<section class="glass card"><h2>سجلّك كله في مكان واحد</h2>' +
+    (items.length ? items.slice(0, 60).map((x) =>
+      '<div class="row-item"><span class="pill">' + x.kind + '</span><div class="grow"><strong>' + esc(x.text) +
+      '</strong><br><span class="small muted">' + esc(String(x.date).slice(0, 10)) + "</span></div></div>").join("")
+      : '<p class="muted">لسه مفيش حاجة مسجلة. أول تمرين تخلصه هيظهر هنا، والبرنامج هيتعلم منه.</p>') +
+    '<div class="btn-row"><button class="btn btn-primary" data-nav="today">ابدأ تمرين النهاردة</button></div></section>',
+    { nav: "progress" });
 }
 
 /* ============ التوجيه والرجوع ============ */
@@ -1030,6 +1161,8 @@ function render() {
     home: viewHome, duration: viewDuration, muscle: viewMuscleChoice,
     today: viewToday, week: viewWeek, progress: viewProgress, more: viewMore,
     timeline: viewTimeline, library: viewLibrary,
+    programs: viewPrograms, nutrition: viewNutrition,
+    encyclopedia: viewEncyclopedia, diary: viewDiary,
     exercise: () => viewExercise(route.param),
     session: viewSession, football: viewFootball, swimming: viewSwimming
   };
@@ -1095,6 +1228,12 @@ document.addEventListener("click", (e) => {
     save(); toast("ده اختيارك ✓ " + MUSCLES[btn.dataset.muscle]); go("today");
   }
   else if (action === "go-today") go("today");
+  else if (action === "set-goal-program") {
+    const g = GOAL_PROGRAMS[Number(btn.dataset.index)];
+    if (g[1] === "duration") state.program = { type: "duration", months: g[2], startedAt: new Date().toISOString() };
+    else state.program = { type: "muscle", muscle: g[2], startedAt: new Date().toISOString() };
+    save(); toast("ده اختيارك ✓ " + g[0]); go("today");
+  }
   else if (action === "cancel-program") {
     confirmModal("إلغاء البرنامج؟", "برنامجك الحالي («" + programLabel() + "») هيتلغي، لكن سجل تمارينك وتقدمك هيفضلوا محفوظين.",
       "أيوه، إلغاء البرنامج", () => { state.program = null; save(); toast("اتلغى البرنامج"); go("home"); });
