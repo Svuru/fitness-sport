@@ -997,8 +997,8 @@ function exMedia(ex, playing, speed) {
 function figureBlock(ex) {
   const phases = phaseText(ex);
   const pct = Math.round((figState.progress || 0) * 100);
-  return '<div class="figure-wrap"><div class="ex-anim3d" data-exanim="' + ex.id + '" role="img" aria-label="أنيميشن ثلاثي الأبعاد: ' + esc(ex.name) + '"></div>' +
-    '<p class="small muted center" style="margin:.2em 0 0">اسحب الشكل بإصبعك عشان تلفّه وتشوف الحركة من كل ناحية — العضلة المستهدفة مضيئة</p></div>' +
+  return '<div class="figure-wrap"><div class="ex-video" data-exvideo="' + ex.id + '" role="img" aria-label="حركة التمرين: ' + esc(ex.name) + '"></div>' +
+    '<p class="small muted center" style="margin:.2em 0 0">حركة واقعية بإيقاع التمرين — اسحب الشريط تحت عشان تقف عند أي نقطة</p></div>' +
     '<div class="scrub-row">' +
     '<button class="btn btn-ghost scrub-step" data-action="fig-step" data-step="-0.05" aria-label="ارجع ٥٪">−٥٪</button>' +
     '<input type="range" id="fig-scrub" min="0" max="1000" step="1" value="' + Math.round((figState.progress || 0) * 1000) +
@@ -1369,7 +1369,7 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٦ — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٧ — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
@@ -1572,11 +1572,11 @@ function render() {
     exercise: () => viewExercise(route.param),
     session: viewSession, football: viewFootball, swimming: viewSwimming
   };
-  if (window.ExAnim3D) ExAnim3D.destroyAll();
+  if (window.ExVideo) ExVideo.destroyAll();
   app.innerHTML = (views[view] || viewHome)();
-  if (window.ExAnim3D) document.querySelectorAll("[data-exanim]").forEach((el) => {
+  if (window.ExVideo) document.querySelectorAll("[data-exvideo]").forEach((el) => {
     const ex = exById(el.dataset.exanim);
-    if (ex) ExAnim3D.mount(el, ex, {
+    if (ex) ExVideo.mount(el, ex, {
       playing: figState.playing, speed: figState.speed, progress: figState.progress || 0,
       onProgress: (frac) => {
         figState.progress = frac;
@@ -1675,19 +1675,19 @@ document.addEventListener("click", (e) => {
   }
   else if (action === "fig-toggle") {
     figState.playing = !figState.playing;
-    if (window.ExAnim3D) ExAnim3D.setAll(figState.playing, figState.speed);
+    if (window.ExVideo) ExVideo.setAll(figState.playing, figState.speed);
     btn.textContent = figState.playing ? "⏸ إيقاف" : "▶ تشغيل";
   }
   else if (action === "fig-speed") {
     figState.speed = Number(btn.dataset.speed);
-    if (window.ExAnim3D) ExAnim3D.setAll(figState.playing, figState.speed);
+    if (window.ExVideo) ExVideo.setAll(figState.playing, figState.speed);
     $$("[data-action='fig-speed']").forEach((b) => {
       b.className = "btn " + (Number(b.dataset.speed) === figState.speed ? "btn-primary" : "btn-ghost");
     });
   }
   else if (action === "fig-step") {
     figState.playing = false;
-    if (window.ExAnim3D) figState.progress = ExAnim3D.stepAll(Number(btn.dataset.step));
+    if (window.ExVideo) figState.progress = ExVideo.stepAll(Number(btn.dataset.step));
     else figState.progress = ((figState.progress || 0) + Number(btn.dataset.step) + 1) % 1;
     const slider = document.getElementById("fig-scrub");
     const label = document.getElementById("fig-pct");
@@ -1807,9 +1807,9 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "fig-scrub") {
     figState.playing = false;
     figState.progress = Number(e.target.value) / 1000;
-    if (window.ExAnim3D) {
-      ExAnim3D.setAll(false, figState.speed);
-      ExAnim3D.setProgressAll(figState.progress);
+    if (window.ExVideo) {
+      ExVideo.setAll(false, figState.speed);
+      ExVideo.setProgressAll(figState.progress);
     }
     const label = document.getElementById("fig-pct");
     if (label) label.textContent = Math.round(figState.progress * 100) + "٪";
