@@ -789,7 +789,8 @@ function exMedia(ex, playing, speed) {
 }
 function figureBlock(ex) {
   const phases = phaseText(ex);
-  return '<div class="figure-wrap">' + exMedia(ex, figState.playing, figState.speed) + "</div>" +
+  return '<div class="figure-wrap"><div class="ex-anim3d" data-exanim="' + ex.id + '" role="img" aria-label="أنيميشن ثلاثي الأبعاد: ' + esc(ex.name) + '"></div>' +
+    '<p class="small muted center" style="margin:.2em 0 0">حركة طبيعية مستمرة — العضلة المستهدفة مضيئة</p></div>' +
     '<div class="figure-controls">' +
     '<button class="btn btn-ghost" data-action="fig-toggle">' + (figState.playing ? "⏸ إيقاف" : "▶ تشغيل") + "</button>" +
     [0.5, 1, 1.5].map((s) => '<button class="btn ' + (figState.speed === s ? "btn-primary" : "btn-ghost") +
@@ -1051,7 +1052,7 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٤ — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٥ — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
@@ -1179,7 +1180,12 @@ function render() {
     exercise: () => viewExercise(route.param),
     session: viewSession, football: viewFootball, swimming: viewSwimming
   };
+  if (window.ExAnim3D) ExAnim3D.destroyAll();
   app.innerHTML = (views[view] || viewHome)();
+  if (window.ExAnim3D) document.querySelectorAll("[data-exanim]").forEach((el) => {
+    const ex = exById(el.dataset.exanim);
+    if (ex) ExAnim3D.mount(el, ex, { playing: figState.playing, speed: figState.speed });
+  });
 }
 
 /* ============ الأفعال ============ */
