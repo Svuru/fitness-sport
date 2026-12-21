@@ -1,0 +1,108 @@
+"use strict";
+/* أطلس النشط — مكتبة ميرو الكاملة مدمجة: ١٢٧ فيديو حقيقي + ٨٧٣ تمرين بحركة */
+const EX_VIDEO = {
+  "bench-press":"media/m20008.mp4","incline-db":"media/pair/10352.mp4","chest-fly":"media/pair/10276.mp4",
+  "push-up":"media/m20096.mp4","machine-press":"media/m20092.mp4","dips":"media/m20032.mp4",
+  "deadlift":"media/m20041.mp4","lat-pulldown":"media/m20077.mp4","barbell-row":"media/m20019.mp4",
+  "seated-row":"media/m20105.mp4","pull-up":"media/m20127.mp4","db-row":"media/m20017.mp4",
+  "squat":"media/m20007.mp4","leg-press":"media/m20080.mp4","romanian":"media/pair/10617.mp4",
+  "lunge":"media/pair/10234.mp4","leg-curl":"media/m20078.mp4","calf-raise":"media/m20116.mp4",
+  "ohp":"media/m20088.mp4","db-shoulder":"media/pair/10248.mp4","lateral-raise":"media/m20048.mp4",
+  "rear-delt":"media/m20016.mp4","face-pull":"media/m20026.mp4","barbell-curl":"media/m20114.mp4",
+  "db-curl":"media/m20073.mp4","hammer-curl":"media/m20115.mp4","triceps-pushdown":"media/m20031.mp4",
+  "overhead-ext":"media/pair/10130.mp4","close-grip":"media/m20035.mp4","shrug":"media/m20050.mp4",
+  "upright-row":"media/m20012.mp4","farmer-carry":"media/m20058.mp4","crunch":"media/m20125.mp4",
+  "leg-raise":"media/pair/10324.mp4","cable-crunch":"media/m20023.mp4","plank":"media/pair/10552.mp4"
+};
+function atlasVideoHTML(src, poster) {
+  return '<video class="atlas-video" data-b64="' + src + '.b64"' + (poster ? ' data-poster="' + poster + '"' : "") +
+    ' controls loop muted playsinline preload="metadata"></video>' +
+    '<div class="figure-controls">' +
+    [0.5,1,1.5].map(s=>'<button class="btn btn-ghost" data-action="vid-speed" data-speed="'+s+'">'+s+'×</button>').join("") +
+    '<button class="btn btn-ghost" data-action="vid-step" data-step="-0.05">−٥٪</button>' +
+    '<button class="btn btn-ghost" data-action="vid-step" data-step="0.05">+٥٪</button></div>';
+}
+let atlasTab = "films", atlasQ = "", atlasMuscle = "", atlasLimit = 24;
+function atlasFiltered() {
+  const q = atlasQ.trim().toLowerCase();
+  const src = atlasTab === "films" ? window.ATLAS_FILMS : window.ATLAS_LIB;
+  return src.filter(x => {
+    if (atlasMuscle && !(x.g||[]).includes(atlasMuscle)) return false;
+    if (!q) return true;
+    return (x.t+" "+(x.en||"")+" "+(x.g||[]).join(" ")).toLowerCase().includes(q);
+  });
+}
+function atlasRow(x) {
+  const isFilm = atlasTab === "films";
+  const thumb = isFilm ? '<img loading="lazy" data-b64="media/m'+x.id+'.jpg.b64" alt="">' : "";
+  return '<button class="row-item atlas-row" data-action="open-atlas" data-id="'+x.id+'" data-kind="'+atlasTab+'">' +
+    thumb + '<span class="grow"><strong>'+esc(x.t)+'</strong><br><span class="small muted">' +
+    esc((x.g||[]).join(" · ")) + (x.tools ? " · "+esc(x.tools.join(" + ")) : x.eq ? " · "+esc(x.eq) : "") +
+    (x.l ? " · "+esc(x.l) : "") + '</span>' +
+    (x.en ? '<br><span class="small muted" dir="ltr">'+esc(x.en)+'</span>' : "") +
+    '</span><span>▶</span></button>';
+}
+function viewAtlas() {
+  const muscles = [...new Set((atlasTab==="films"?window.ATLAS_FILMS:window.ATLAS_LIB).flatMap(x=>x.g||[]))].sort();
+  const list = atlasFiltered();
+  return page("أطلس النشط",
+    '<section class="glass card"><h2>أطلس النشط — مكتبتك الكاملة</h2>' +
+    '<p class="muted">١٢٧ فيديو تمرين حقيقي + ٨٧٣ تمرين بحركة، بالعربي، وبيشتغلوا من غير إنترنت بعد أول تحميل.</p>' +
+    '<div class="chips">' +
+    chip(atlasTab==="films","▶ الفيديوهات (١٢٧)",'data-action="atlas-tab" data-tab="films"') +
+    chip(atlasTab==="lib","المكتبة الكاملة (٨٧٣)",'data-action="atlas-tab" data-tab="lib"') + '</div>' +
+    '<label class="field"><span>ابحث بالعربي أو الإنجليزي</span>' +
+    '<input type="search" id="atlas-search" placeholder="مثال: سكوات أو squat أو صدر" value="'+esc(atlasQ)+'" autocomplete="off"></label>' +
+    '<div class="chips">' + chip(!atlasMuscle,"كل العضلات",'data-action="atlas-muscle" data-muscle=""') +
+    muscles.map(m=>chip(atlasMuscle===m,m,'data-action="atlas-muscle" data-muscle="'+esc(m)+'"')).join("") + '</div>' +
+    '<p class="small muted">'+list.length+' نتيجة</p><div id="atlas-list">' +
+    list.slice(0,atlasLimit).map(atlasRow).join("") + '</div>' +
+    (list.length>atlasLimit ? '<div class="btn-row"><button class="btn btn-primary" data-action="atlas-more">عرض المزيد</button></div>' : "") +
+    '<p class="small muted">فيديوهات: Workout Free Videos · namnq · CC0</p></section>',
+    { nav:"library" });
+}
+function viewAtlasExercise(kind, id) {
+  id = Number(id);
+  if (kind === "films") {
+    const x = window.ATLAS_FILMS.find(f=>f.id===id); if(!x) return viewAtlas();
+    const same = window.ATLAS_FILMS.filter(f=>f.g[0]===x.g[0] && f.id!==id).slice(0,4);
+    return page(x.t, '<section class="glass card"><h2>'+esc(x.t)+'</h2>' +
+      '<p class="muted" dir="ltr" style="text-align:right">'+esc(x.en)+'</p>' +
+      '<p><span class="pill">'+esc(x.g.join(" · "))+'</span> <span class="pill">'+esc(x.tools.join(" + "))+'</span></p>' +
+      atlasVideoHTML("media/m"+id+".mp4","media/m"+id+".jpg") + '</section>' +
+      '<section class="glass card"><h3>نفس العضلة</h3>' + same.map(f=>{const t=atlasTab;atlasTab="films";const r=atlasRow(f);atlasTab=t;return r;}).join("") + '</section>',
+      { nav:"library" });
+  }
+  const x = window.ATLAS_LIB.find(f=>f.id===id); if(!x) return viewAtlas();
+  const same = window.ATLAS_LIB.filter(f=>f.g[0]===x.g[0] && f.id!==id).slice(0,4);
+  return page(x.t, '<section class="glass card"><h2 dir="ltr" style="text-align:right">'+esc(x.t)+'</h2>' +
+    '<p><span class="pill">'+esc(x.g.join(" · "))+'</span> <span class="pill">'+esc(x.eq||"")+'</span> <span class="pill">'+esc(x.l||"")+'</span></p>' +
+    atlasVideoHTML("media/pair/"+id+".mp4") +
+    '<h3>خطوات الأداء</h3><ol>' + (x.s||[]).map(s=>'<li dir="ltr" style="text-align:left">'+esc(s)+'</li>').join("") + '</ol></section>' +
+    '<section class="glass card"><h3>نفس العضلة</h3>' + same.map(f=>{const t=atlasTab;atlasTab="lib";const r=atlasRow(f);atlasTab=t;return r;}).join("") + '</section>',
+    { nav:"library" });
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id === "atlas-search") {
+    atlasQ = e.target.value; atlasLimit = 24;
+    const list = atlasFiltered();
+    const box = document.getElementById("atlas-list");
+    if (box) box.innerHTML = list.slice(0,atlasLimit).map(atlasRow).join("");
+  }
+});
+/* الوسائط محفوظة base64 عشان تتنشر على GitHub Pages وتشتغل أوفلاين في الـAPK */
+const _b64cache = {};
+async function loadB64(url, type) {
+  if (_b64cache[url]) return _b64cache[url];
+  const t = await (await fetch(url)).text();
+  const bin = atob(t.trim()); const bytes = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return _b64cache[url] = URL.createObjectURL(new Blob([bytes],{type}));
+}
+function hydrateMedia(root) {
+  (root||document).querySelectorAll("video[data-b64]:not([data-done]),img[data-b64]:not([data-done])").forEach(async el => {
+    el.dataset.done = "1";
+    try { el.src = await loadB64(el.dataset.b64, el.tagName==="VIDEO" ? "video/mp4" : "image/jpeg"); if(el.tagName==="VIDEO") el.play().catch(()=>{}); } catch(e) {}
+  });
+}
+new MutationObserver(()=>hydrateMedia()).observe(document.documentElement,{childList:true,subtree:true});

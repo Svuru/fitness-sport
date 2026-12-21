@@ -324,3 +324,6 @@ input[type=search]{width:100%;font:inherit;padding:13px 16px;border-radius:14px;
 .ex-video-canvas{display:block;width:100%;aspect-ratio:1/.92}
 .ex-video-caption{position:absolute;inset-inline:12px;bottom:14px;text-align:center;font-weight:700;
   background:rgba(16,21,28,.82);color:#fff;border-radius:999px;padding:7px 14px;font-size:.95rem}
+.atlas-video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;object-fit:contain}
+.atlas-row img{width:96px;border-radius:11px;flex:none}
+.atlas-row{text-align:right;width:100%}

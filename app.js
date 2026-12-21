@@ -788,7 +788,8 @@ function viewHome() {
       '<button class="btn btn-light btn-block btn-lg" data-action="start-session">ابدأ التمرين دلوقتي</button>';
   const pillars = [
     ["programs", "برامج حسب الهدف", "بناء عضل، خسارة دهون، قوة، صدر ودراع"],
-    ["library", "مكتبة التمارين", EXERCISES.length + " تمرين متحرك بشرح الأداء"],
+    ["library", "مكتبة التمارين", EXERCISES.length + " تمرين بفيديو حقيقي وشرح الأداء"],
+    ["atlas", "أطلس النشط", "١٢٧ فيديو + ٨٧٣ تمرين بحركة — مكتبتك الكاملة"],
     ["nutrition", "التغذية", fmt(t.calories) + " سعرة · " + fmt(t.protein) + " جم بروتين يومياً"],
     ["diary", "يوميات التمرين", state.sessions.length + " تمرين منجز لحد دلوقتي"],
     ["encyclopedia", "الموسوعة", "افهم جسمك: عضل، استشفاء، أكل، نوم"],
@@ -996,23 +997,10 @@ function exMedia(ex, playing, speed) {
 }
 function figureBlock(ex) {
   const phases = phaseText(ex);
-  const pct = Math.round((figState.progress || 0) * 100);
-  return '<div class="figure-wrap"><div class="ex-video" data-exvideo="' + ex.id + '" role="img" aria-label="حركة التمرين: ' + esc(ex.name) + '"></div>' +
-    '<p class="small muted center" style="margin:.2em 0 0">حركة واقعية بإيقاع التمرين — اسحب الشريط تحت عشان تقف عند أي نقطة</p></div>' +
-    '<div class="scrub-row">' +
-    '<button class="btn btn-ghost scrub-step" data-action="fig-step" data-step="-0.05" aria-label="ارجع ٥٪">−٥٪</button>' +
-    '<input type="range" id="fig-scrub" min="0" max="1000" step="1" value="' + Math.round((figState.progress || 0) * 1000) +
-    '" aria-label="موضع الحركة — اسحب عشان تقف عند أي نقطة">' +
-    '<button class="btn btn-ghost scrub-step" data-action="fig-step" data-step="0.05" aria-label="قدّم ٥٪">+٥٪</button>' +
-    '<span class="pill" id="fig-pct">' + pct + '٪</span></div>' +
-    '<p class="small muted center" style="margin:0">اسحب الشريط عشان تقف عند أي نقطة في الحركة وتدرسها</p>' +
-    '<div class="figure-controls">' +
-    '<button class="btn btn-ghost" data-action="fig-toggle">' + (figState.playing ? "⏸ إيقاف" : "▶ تشغيل") + "</button>" +
-    [0.5, 1, 1.5].map((s) => '<button class="btn ' + (figState.speed === s ? "btn-primary" : "btn-ghost") +
-      '" data-action="fig-speed" data-speed="' + s + '">' + s + "×</button>").join("") +
-    "</div>" +
+  return '<div class="figure-wrap">' + atlasVideoHTML(EX_VIDEO[ex.id]) +
+    '<p class="small muted center">فيديو حقيقي من أطلس النشط — شغّل ووقّف واسحب شريط الفيديو لأي نقطة</p></div>' +
     '<div class="phase-box"><div class="phase">١) ' + esc(phases[0]) + '</div><div class="phase">٢) ' + esc(phases[1]) + "</div>" +
-    '<p style="margin:.5em 0 0">الإيقاع: <strong>' + esc(ex.tempo) + "</strong> (نزول-ثبات-طلوع بالثواني) — اتنفس: شهيق وانت نازل، وزفير وانت بتبذل المجهود.</p></div>";
+    '<p style="margin:.5em 0 0">الإيقاع: <strong>' + esc(ex.tempo) + "</strong> (نزول-ثبات-طلوع بالثواني)</p></div>";
 }
 let libSearch = "";
 let libFavOnly = false;
@@ -1047,6 +1035,7 @@ function libraryGridHTML() {
 function viewLibrary() {
   return page("مكتبة التمارين",
     '<section class="glass card"><h2>' + EXERCISES.length + ' تمرين متحرك</h2>' +
+    '<div class="btn-row"><button class="btn btn-primary" data-nav="atlas">▶ أطلس النشط — ١٢٧ فيديو + ٨٧٣ تمرين</button></div>' +
     '<p class="muted">دوّر بالعربي أو الإنجليزي، أو اختار العضلة، واضغط أي تمرين عشان تشوف حركته وشرحه والوزن المقترح ليك.</p>' +
     '<label class="field"><span>ابحث عن تمرين</span>' +
     '<input type="search" id="lib-search" placeholder="مثال: سكوات أو squat أو صدر أو bench" value="' + esc(libSearch) + '" autocomplete="off"></label>' +
@@ -1570,23 +1559,10 @@ function render() {
     programs: viewPrograms, nutrition: viewNutrition,
     encyclopedia: viewEncyclopedia, diary: viewDiary,
     exercise: () => viewExercise(route.param),
+    atlas: viewAtlas, "atlas-ex": () => viewAtlasExercise(route.param && route.param.kind, route.param && route.param.id),
     session: viewSession, football: viewFootball, swimming: viewSwimming
   };
-  if (window.ExVideo) ExVideo.destroyAll();
   app.innerHTML = (views[view] || viewHome)();
-  if (window.ExVideo) document.querySelectorAll("[data-exvideo]").forEach((el) => {
-    const ex = exById(el.dataset.exanim);
-    if (ex) ExVideo.mount(el, ex, {
-      playing: figState.playing, speed: figState.speed, progress: figState.progress || 0,
-      onProgress: (frac) => {
-        figState.progress = frac;
-        const slider = document.getElementById("fig-scrub");
-        const label = document.getElementById("fig-pct");
-        if (slider && document.activeElement !== slider) slider.value = Math.round(frac * 1000);
-        if (label) label.textContent = Math.round(frac * 100) + "٪";
-      }
-    });
-  });
 }
 
 /* ============ الأفعال ============ */
@@ -1665,6 +1641,12 @@ document.addEventListener("click", (e) => {
         save(); toast("اتلغى تمرين النهاردة — الراحة جزء من الخطة"); go("home");
       });
   }
+  else if (action === "atlas-tab") { atlasTab = btn.dataset.tab; atlasLimit = 24; render(); }
+  else if (action === "atlas-muscle") { atlasMuscle = btn.dataset.muscle; atlasLimit = 24; render(); }
+  else if (action === "atlas-more") { atlasLimit += 24; render(); }
+  else if (action === "open-atlas") go("atlas-ex", { kind: btn.dataset.kind, id: btn.dataset.id });
+  else if (action === "vid-speed") { const v = document.querySelector(".atlas-video"); if (v) { v.playbackRate = Number(btn.dataset.speed); v.play(); } }
+  else if (action === "vid-step") { const v = document.querySelector(".atlas-video"); if (v && v.duration) { v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + Number(btn.dataset.step) * v.duration)); } }
   else if (action === "open-exercise") { figState = { playing: true, speed: 1, progress: 0 }; go("exercise", btn.dataset.id); }
   else if (action === "lib-filter") { libFilter = btn.dataset.muscle; libFavOnly = false; render(); }
   else if (action === "lib-favorites") { libFavOnly = !libFavOnly; render(); }
