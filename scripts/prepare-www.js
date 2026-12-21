@@ -7,4 +7,4 @@ for(const f of ["index.html","styles.css","app.js","config.js","manifest.webmani
 for(const f of fs.readdirSync(path.join(root,"icons"))) fs.copyFileSync(path.join(root,"icons",f),path.join(www,"icons",f));
 console.log("www جاهز");
 
-for(const f of fs.readdirSync(path.join(root,"images","exercises"))) fs.copyFileSync(path.join(root,"images","exercises",f),path.join(www,"images","exercises",f));
+if(fs.existsSync(path.join(root,"images","exercises"))) for(const f of fs.readdirSync(path.join(root,"images","exercises"))) fs.copyFileSync(path.join(root,"images","exercises",f),path.join(www,"images","exercises",f));
