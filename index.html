@@ -18,5 +18,13 @@
 <script src="atlas-data.js"></script>
 <script src="atlas.js"></script>
 <script src="app.js"></script>
+<script>
+fetch("images/bg-atlas.webp.b64").then(r=>r.text()).then(t=>{
+  const bin=atob(t.trim()),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([bytes],{type:"image/webp"}));
+  document.documentElement.style.setProperty("--bg-photo",'url("'+url+'")');
+}).catch(()=>{});
+</script>
 </body>
 </html>
