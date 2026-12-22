@@ -294,12 +294,11 @@ function navIcon(n){
 }
 function bottomNav(active) {
   const items = [
-    ["week", "خطتي الأسبوعية", "أيام التمرين والراحة والاستشفاء"],
-    ["programs", "برامج حسب الهدف", "غيّر هدفك أو مدة برنامجك"],
-    ["timeline", "نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"],
-    ["nutrition", "التغذية والسعرات", "أكلك اليومي على مقاس هدفك"],
-    ["encyclopedia", "الموسوعة", "معلومات عن التمرين والأكل والاستشفاء"],
-    ["summary", "البرنامج اتعلم عنك", "صورتك وسعراتك وبروتينك"]
+    ["home", "home", "الرئيسية"],
+    ["today", "dumbbell", "تمريني"],
+    ["atlas", "grid", "التمارين"],
+    ["progress", "chart", "تقدمي"],
+    ["more", "more", "المزيد"]
   ];
   return '<nav class="bottom-nav" aria-label="التنقل الرئيسي">' + items.map(([v, ic, label]) =>
     '<button data-nav="' + v + '"' + (active === v ? ' class="active" aria-current="page"' : "") + '><span class="ic">' + navIcon(ic) + "</span>" + label + "</button>"
@@ -1323,7 +1322,7 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١٠ — خلفية جبال الأطلس: <a href="https://commons.wikimedia.org/wiki/File:Atlas_mountains,_High_Atlas_range.jpg" rel="nofollow">Kaur Virunurm, CC BY-SA 4.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١١ — خلفية جبال الأطلس: <a href="https://commons.wikimedia.org/wiki/File:Atlas_mountains,_High_Atlas_range.jpg" rel="nofollow">Kaur Virunurm, CC BY-SA 4.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
