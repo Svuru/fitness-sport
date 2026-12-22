@@ -603,3 +603,39 @@ input[type=range]{min-height:48px}
   .hero::before,.atlas-video,.workout-thumb{animation:none !important}
   *{transition-duration:.01ms !important}
 }
+
+/* ===== v17: أداء — زجاج رخيص، من غير ضبابية على البطاقات ولا حركات لا نهائية =====
+   السبب الحقيقي للبطء كان الرسم (backdrop-filter على عشرات البطاقات +
+   background-attachment:fixed + أنيميشن لا نهائي)، مش لغة البرمجة ولا الفيديوهات. */
+:root{
+  --glass:rgba(255,255,255,.80); --glass-strong:rgba(255,255,255,.92);
+  --shadow:0 6px 18px rgba(16,30,45,.16);
+  --dur-quick:110ms; --dur-std:220ms; --dur-slow:360ms;
+}
+/* الخلفية طبقة ثابتة مركّبة على GPU بدل background-attachment:fixed اللي بيعيد الرسم مع كل تمرير */
+body{background:#8fa8bd}
+body::after{content:"";position:fixed;inset:0;z-index:-1;
+  background:var(--bg-photo,url("bg.svg")) center/cover no-repeat;
+  transform:translateZ(0);pointer-events:none}
+/* الضبابية اتشالت من كل البطاقات والاختيارات؛ الشفافية لسه باينة فوق سيناء */
+.glass,.choice,.pillar,.dash-stat,.hero,.back-btn,.icon-btn,.modal-back{
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.card{box-shadow:0 8px 22px rgba(16,30,45,.16),inset 0 1px 0 rgba(255,255,255,.7)}
+.choice{box-shadow:0 5px 16px rgba(16,30,45,.13)}
+/* الضبابية بس على عنصرين صغيرين ثابتين: الشريط العلوي والسفلي، وبقيمة أقل */
+.topbar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:rgba(255,255,255,.72);box-shadow:0 6px 18px rgba(16,30,45,.15)}
+.bottom-nav{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  background:rgba(16,21,28,.72);box-shadow:0 8px 22px rgba(10,18,28,.32)}
+/* إلغاء الحركات اللانهائية اللي كانت بترسم على طول */
+.hero::before{animation:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.10) 55%,transparent 70%)}
+.atlas-video,.workout-thumb{animation:none;background:#141b24}
+/* دخول الشاشة: أول ٣ عناصر بس، أسرع وأخف */
+.page>*{animation-duration:var(--dur-std)}
+.page>*:nth-child(n+4){animation:none}
+#app.no-anim .page>*,#app.no-anim .auth-card{animation:none !important}
+/* انتقالات محددة بدل all، وtransform/opacity بس */
+.bottom-nav button.active{transition:background-color var(--dur-std) var(--ease),color var(--dur-std) var(--ease)}
+.choice{transition:transform var(--dur-quick) var(--ease-press),background-color var(--dur-std) var(--ease),border-color var(--dur-std) var(--ease)}
+/* تخطي رسم البطاقات بره الشاشة في القوائم الطويلة */
+.atlas-row,.workout-ex,.day-card{content-visibility:auto;contain-intrinsic-size:auto 92px}

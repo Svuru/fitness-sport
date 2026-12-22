@@ -1754,6 +1754,7 @@ function render() {
     atlas: viewAtlas, "atlas-ex": () => viewAtlasExercise(route.param && route.param.kind, route.param && route.param.id),
     session: viewSession, football: viewFootball, swimming: viewSwimming
   };
+  app.classList.toggle("no-anim", app.dataset.view === view);
   app.dataset.view = view;
   app.innerHTML = (views[view] || viewHome)();
 }
@@ -2023,11 +2024,15 @@ document.addEventListener("input", (e) => {
     return;
   }
   if (e.target.id === "lib-search") {
-    libSearch = e.target.value;
-    const grid = document.getElementById("lib-grid");
-    const count = document.getElementById("lib-count");
-    if (grid) grid.innerHTML = libraryGridHTML();
-    if (count) count.textContent = libraryList().length + " تمرين";
+    const val = e.target.value;
+    clearTimeout(window._libSearchTimer);
+    window._libSearchTimer = setTimeout(() => {
+      libSearch = val;
+      const grid = document.getElementById("lib-grid");
+      const count = document.getElementById("lib-count");
+      if (grid) grid.innerHTML = libraryGridHTML();
+      if (count) count.textContent = libraryList().length + " تمرين";
+    }, 120);
   }
 });
 document.addEventListener("change", (e) => {

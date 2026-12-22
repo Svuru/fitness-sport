@@ -23,13 +23,30 @@ function atlasVideoHTML(src, poster) {
     '<button class="btn btn-ghost" data-action="vid-step" data-step="0.05">+٥٪</button></div>';
 }
 let atlasTab = "films", atlasQ = "", atlasMuscle = "", atlasLimit = 24;
+/* v17 أداء: بيانات أطلس (684KB) بتتحمل عند أول فتح للمكتبة، مش مع بداية البرنامج */
+let _atlasLoading = false;
+function ensureAtlasData() {
+  if (window.ATLAS_FILMS || _atlasLoading) return;
+  _atlasLoading = true;
+  const sc = document.createElement("script");
+  sc.src = "atlas-data.js";
+  sc.onload = () => { const v = document.querySelector("#app")?.dataset.view;
+    if (v === "atlas" || v === "library" || v === "atlas-ex") render(); };
+  document.head.appendChild(sc);
+}
+if ("requestIdleCallback" in window) requestIdleCallback(() => ensureAtlasData(), { timeout: 4000 });
+function atlasLoadingPage() {
+  ensureAtlasData();
+  return page("مكتبة التمارين", '<section class="glass card"><div class="empty-state"><strong>بنجهز مكتبة أطلس…</strong>ثانية واحدة.</div></section>', { nav: "atlas" });
+}
 function atlasFiltered() {
   const q = atlasQ.trim().toLowerCase();
   const src = atlasTab === "films" ? window.ATLAS_FILMS : window.ATLAS_LIB;
   return src.filter(x => {
     if (atlasMuscle && !(x.g||[]).includes(atlasMuscle)) return false;
     if (!q) return true;
-    return (x.t+" "+(x.en||"")+" "+(x.g||[]).join(" ")).toLowerCase().includes(q);
+    if (!x._q) x._q = (x.t+" "+(x.en||"")+" "+(x.g||[]).join(" ")).toLowerCase();
+    return x._q.includes(q);
   });
 }
 function atlasRow(x) {
@@ -43,6 +60,7 @@ function atlasRow(x) {
     '</span><span>▶</span></button>';
 }
 function viewAtlas() {
+  if (!window.ATLAS_FILMS) return atlasLoadingPage();
   const muscles = [...new Set((atlasTab==="films"?window.ATLAS_FILMS:window.ATLAS_LIB).flatMap(x=>x.g||[]))].sort();
   const list = atlasFiltered();
   return page("مكتبة التمارين",
@@ -62,6 +80,7 @@ function viewAtlas() {
     { nav:"atlas" });
 }
 function viewAtlasExercise(kind, id) {
+  if (!window.ATLAS_FILMS) return atlasLoadingPage();
   id = Number(id);
   if (kind === "films") {
     const x = window.ATLAS_FILMS.find(f=>f.id===id); if(!x) return viewAtlas();
@@ -82,15 +101,20 @@ function viewAtlasExercise(kind, id) {
     '<section class="glass card"><h3>نفس العضلة</h3>' + same.map(f=>{const t=atlasTab;atlasTab="lib";const r=atlasRow(f);atlasTab=t;return r;}).join("") + '</section>',
     { nav:"atlas" });
 }
+let _atlasSearchTimer = null;
 document.addEventListener("input", (e) => {
   if (e.target.id === "atlas-search") {
-    atlasQ = e.target.value; atlasLimit = 24;
+    const val = e.target.value;
+    clearTimeout(_atlasSearchTimer);
+    _atlasSearchTimer = setTimeout(() => {
+    atlasQ = val; atlasLimit = 24;
     const list = atlasFiltered();
     const box = document.getElementById("atlas-list");
     if (box) box.innerHTML = list.length ? list.slice(0,atlasLimit).map(atlasRow).join("")
       : '<div class="empty-state"><strong>مفيش تمرين مطابق لبحثك</strong>جرّب كلمة تانية بالعربي أو الإنجليزي، أو شيل فلتر العضلة.</div>';
     const cnt = document.querySelector(".results-count");
     if (cnt) cnt.textContent = list.length + " نتيجة";
+    }, 120);
   }
 });
 /* الوسائط محفوظة base64 عشان تتنشر على GitHub Pages وتشتغل أوفلاين في الـAPK */
@@ -108,4 +132,10 @@ function hydrateMedia(root) {
     try { el.src = await loadB64(el.dataset.b64, el.tagName==="VIDEO" ? "video/mp4" : "image/jpeg"); if(el.tagName==="VIDEO") el.play().catch(()=>{}); } catch(e) {}
   });
 }
-new MutationObserver(()=>hydrateMedia()).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver((muts) => {
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.matches && n.matches("video[data-b64],img[data-b64]")) hydrateMedia(n.parentNode || document);
+    else if (n.querySelector && n.querySelector("video[data-b64],img[data-b64]")) hydrateMedia(n);
+  }
+}).observe(document.documentElement,{childList:true,subtree:true});
