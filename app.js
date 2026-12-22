@@ -480,7 +480,9 @@ function exercisesForMuscles(muscles, limit) {
     if (homeOnly) list = list.filter((e) => e.equip === "body").concat(list.filter((e) => e.equip !== "body"));
     out = out.concat(list.slice(0, per));
   });
-  return out.slice(0, limit || 8);
+  return out.slice(0, limit || 8).map((e) => Object.assign({}, e, {
+    restSec: e.restSec || (e.factor >= 0.55 ? 120 : e.factor >= 0.28 ? 90 : 60)
+  }));
 }
 function getWeeklyPlan() {
   if (state.program && state.program.type === "builder") return builderWeeklyPlan(state.program);
@@ -885,15 +887,119 @@ function viewBuilder() {
     { nav:"home" });
 }
 
+
+/* ============ البرنامج الفعلي: أيام قابلة للفتح وتمارين بالفيديو ============ */
+function orderedPlan() {
+  const plan = getWeeklyPlan();
+  return [6, 0, 1, 2, 3, 4, 5].map((i) => plan.find((d) => d.dayIndex === i));
+}
+function workoutForDay(dayIndex) {
+  const d = getWeeklyPlan().find((x) => x.dayIndex === Number(dayIndex));
+  if (!d) return null;
+  const p = state.program;
+  const suffix = p && p.type === "builder" && !d.rest ? " — أسبوع " + builderPhase(p).week : "";
+  return Object.assign({}, d, { title: d.rest ? d.title : d.title + suffix });
+}
+function nextWorkoutDay() {
+  const plan = getWeeklyPlan();
+  const dow = new Date().getDay();
+  for (let off = 1; off <= 7; off++) {
+    const d = plan.find((x) => x.dayIndex === (dow + off) % 7);
+    if (d && !d.rest) return Object.assign({}, d, { offset: off });
+  }
+  return null;
+}
+function exerciseThumb(ex) {
+  const src = EX_VIDEO[ex.id];
+  if (!src) return '<span class="workout-thumb fallback">▶</span>';
+  const poster = src.match(/^media\/(m\d+)\.mp4$/);
+  if (poster) return '<span class="workout-thumb"><img loading="lazy" data-b64="media/' + poster[1] + '.jpg.b64" alt="فيديو ' + esc(ex.name) + '"><span class="play-badge">▶</span></span>';
+  return '<span class="workout-thumb"><video data-b64="' + src + '.b64" muted loop playsinline preload="metadata" aria-label="فيديو ' + esc(ex.name) + '"></video><span class="play-badge">▶</span></span>';
+}
+function workoutExerciseCard(ex, i) {
+  const s = suggestedWeight(ex);
+  return '<button type="button" class="workout-ex" data-action="open-exercise" data-id="' + ex.id + '">' +
+    exerciseThumb(ex) +
+    '<span class="grow"><strong>' + (i + 1) + '. ' + esc(ex.name) + '</strong>' +
+    '<span class="small muted">' + MUSCLES[ex.muscle] + ' · ' + EQUIP_AR[ex.equip] + '</span>' +
+    '<span class="ex-meta"><b>' + ex.sets + ' مجموعات × ' + esc(ex.reps) + ' عدة</b>' +
+    '<b>راحة ' + (ex.restSec || 90) + ' ثانية</b>' +
+    '<b>الوزن المقترح: ' + (s.weight > 0 ? s.weight + ' كجم' : 'وزن الجسم') + '</b></span>' +
+    '<span class="small muted">' + esc(s.why) + ' — اضغط عشان تشوف الفيديو كامل</span></span>' +
+    '<span class="chevron">‹</span></button>';
+}
+function workoutPreviewHTML(w, heading) {
+  return '<h2>' + esc(heading || w.title) + '</h2>' +
+    '<p class="muted">' + w.muscles.map((m) => MUSCLES[m]).join(' + ') + ' — ' + w.exercises.length +
+    ' تمارين · حوالي ' + (w.exercises.length * 9) + ' دقيقة · كل تمرين بفيديو حقيقي من أطلس</p>' +
+    w.exercises.map(workoutExerciseCard).join('');
+}
+function dayCard(d) {
+  const dow = new Date().getDay();
+  return '<button type="button" class="day-card' + (d.rest ? ' rest' : '') + (d.dayIndex === dow ? ' today' : '') +
+    '" data-action="open-day" data-day="' + d.dayIndex + '">' +
+    '<span class="day-head"><strong>' + d.day + '</strong>' +
+    (d.dayIndex === dow ? '<span class="pill good">النهاردة</span>' : '') +
+    '<span class="pill">' + (d.rest ? 'راحة 🌙' : d.exercises.length + ' تمارين') + '</span></span>' +
+    '<span class="day-title">' + esc(d.title) + '</span>' +
+    (d.rest
+      ? '<span class="small muted">راحة واستشفاء — اضغط عشان تشوف التمرين الجاي وتبدأه لو حابب</span>'
+      : '<span class="small muted">' + d.exercises.map((e) => esc(e.name)).join('، ') + '</span>') +
+    '<span class="day-open">' + (d.rest ? 'افتح اليوم والتمرين الجاي ←' : 'افتح تمرين ' + d.day + ' كامل بالفيديو ←') + '</span></button>';
+}
+function weeklyProgramHTML() {
+  const p = state.program;
+  return '<section class="glass card"><h2>برنامجك الأسبوعي كامل</h2>' +
+    '<p class="muted">' + (p ? esc(programLabel()) + ' · ' : '') + daysPerWeek() +
+    ' أيام تمرين في الأسبوع. اضغط أي يوم عشان تفتح تمرينه كامل بالفيديوهات والمجموعات والأوزان وتبدأه.</p>' +
+    (p && p.type === 'builder'
+      ? '<div class="notice ok"><strong>' + esc(builderPhase(p).label) + '</strong><br><span class="small">' + esc(builderPhase(p).progression) + '</span></div>'
+      : '') +
+    orderedPlan().map(dayCard).join('') + '</section>';
+}
+function viewDay(dayIndex) {
+  const d = workoutForDay(dayIndex);
+  if (!d) return viewToday();
+  const dow = new Date().getDay();
+  let body = '';
+  if (d.rest) {
+    const nx = nextWorkoutDay();
+    body += '<section class="glass card"><h2>' + d.day + ' — راحة واستشفاء 🌙</h2>' +
+      '<p>العضل بيكبر في الراحة مش في التمرين. امشِ، اشرب مية، ونام كويس.</p>' +
+      '<div class="btn-row"><button class="btn btn-ghost" data-nav="swimming">سباحة خفيفة</button></div></section>';
+    if (nx) {
+      const w = workoutForDay(nx.dayIndex);
+      body += '<section class="glass card">' +
+        workoutPreviewHTML(w, 'التمرين الجاي: ' + nx.day + ' — ' + w.title) +
+        '<button class="btn btn-primary btn-block btn-lg" data-action="start-day" data-day="' + nx.dayIndex + '">' +
+        (nx.offset === 1 ? 'ابدأ تمرين بكرة النهاردة ←' : 'ابدأ التمرين الجاي دلوقتي ←') + '</button></section>';
+    }
+  } else {
+    body += '<section class="glass card">' +
+      workoutPreviewHTML(d, d.day + (d.dayIndex === dow ? ' (النهاردة)' : '') + ' — ' + d.title) +
+      '<button class="btn btn-primary btn-block btn-lg" data-action="start-day" data-day="' + d.dayIndex + '">ابدأ تمرين ' + d.day + ' دلوقتي ←</button>' +
+      '<p class="small muted center">الجلسة هتمشي بيك تمرين تمرين: فيديو، مجموعات، وزن، وراحة بين المجموعات.</p></section>';
+  }
+  body += weeklyProgramHTML();
+  return page('تمرين ' + d.day, body, { nav: 'today' });
+}
+
 function viewHome() {
   const a = state.assessment, p = state.program, t = calcTargets();
   const w = currentWorkout();
   const fresh = muscleFreshness();
   const readyMuscles = Object.keys(MUSCLES).filter((m) => fresh[m].pct >= 85).length;
   const weekSessions = state.sessions.filter((x) => Date.now() - new Date(x.date).getTime() < 7 * 864e5).length;
+  const nx = w.rest ? nextWorkoutDay() : null;
   const hero = w.rest
-    ? '<div class="hero-copy"><span class="hero-tag">النهاردة</span><h2>يوم راحة واستشفاء</h2><p>العضل بيكبر وانت مرتاح. مشي خفيف، مية، ونوم كويس — وبكرة نرجع أقوى.</p></div>' +
-      '<div class="btn-row"><button class="btn btn-light" data-nav="swimming">سباحة خفيفة</button><button class="btn btn-outline-light" data-nav="week">شوف أسبوعك</button></div>'
+    ? '<div class="hero-copy"><span class="hero-tag">النهاردة راحة 🌙</span><h2>يوم راحة واستشفاء</h2>' +
+      (nx ? '<p>التمرين الجاي <strong>' + nx.day + ': ' + esc(nx.title) + '</strong> — ' + nx.exercises.length + ' تمارين:</p></div>' +
+        '<div class="hero-exs">' + nx.exercises.map((e) => '<span>' + esc(e.name) + ' · ' + e.sets + '×' + esc(e.reps) + '</span>').join('') + '</div>' +
+        '<button class="btn btn-light btn-block btn-lg" data-action="start-day" data-day="' + nx.dayIndex + '">' +
+        (nx.offset === 1 ? 'ابدأ تمرين بكرة النهاردة' : 'ابدأ التمرين الجاي دلوقتي') + '</button>' +
+        '<div class="btn-row"><button class="btn btn-outline-light" data-action="open-day" data-day="' + nx.dayIndex + '">افتح التمرين الجاي كامل</button>' +
+        '<button class="btn btn-outline-light" data-nav="today">برنامجي كامل</button></div>'
+      : '<p>مشي خفيف، مية، ونوم كويس.</p></div>')
     : '<div class="hero-copy"><span class="hero-tag">تمرين النهاردة</span><h2>' + esc(w.title) + '</h2><p>' +
       w.muscles.map((m) => MUSCLES[m]).join(" + ") + " · " + w.exercises.length + " تمارين · حوالي " +
       (w.exercises.length * 9) + " دقيقة</p></div>" +
@@ -972,7 +1078,7 @@ function currentWorkout() {
   const p = state.program;
   if (p && p.type === "builder") { const t = todayPlan(); return Object.assign({}, t, { title: t.rest ? t.title : t.title + " — أسبوع " + builderPhase(p).week }); }
   if (p && p.type === "muscle") {
-    return { title: "تمرين " + MUSCLES[p.muscle], muscles: [p.muscle], exercises: exByMuscle(p.muscle).slice(0, 6), rest: false };
+    return { title: "تمرين " + MUSCLES[p.muscle], muscles: [p.muscle], exercises: exByMuscle(p.muscle).slice(0, 6).map((e) => Object.assign({}, e, { restSec: e.factor >= 0.55 ? 120 : e.factor >= 0.28 ? 90 : 60 })), rest: false };
   }
   const t = todayPlan();
   return t;
@@ -980,43 +1086,43 @@ function currentWorkout() {
 function viewToday() {
   const w = currentWorkout();
   const doneToday = state.sessions.some((s) => s.date.slice(0, 10) === todayKey());
-  let body = readinessCard();
+  const p = state.program;
+  let body = '<section class="glass card program-head"><span class="hero-tag dark">برنامجك الفعلي</span>' +
+    '<h2>' + (p ? esc(programLabel()) : 'خطتك الأسبوعية') + '</h2>' +
+    (p && p.type === 'builder'
+      ? '<p class="muted"><strong>' + esc(builderPhase(p).label) + '</strong> · ' + daysPerWeek() + ' أيام تمرين في الأسبوع</p>'
+      : '<p class="muted">' + daysPerWeek() + ' أيام تمرين في الأسبوع — اضغط أي يوم تحت عشان تفتح تمرينه كامل.</p>') +
+    '</section>';
   if (w.rest) {
+    const nx = nextWorkoutDay();
     body += '<section class="glass card center"><h2>النهاردة راحة 🌙</h2>' +
       '<p>العضل بيكبر في الراحة مش في التمرين. امشِ، اشرب مية، ونام كويس.</p>' +
-      '<div class="btn-row"><button class="btn btn-ghost" data-nav="swimming">سباحة خفيفة</button>' +
-      '<button class="btn btn-primary" data-action="choose-muscle">عايز أتمرن برضه</button></div></section>';
+      '<div class="btn-row"><button class="btn btn-ghost" data-nav="swimming">سباحة خفيفة</button></div></section>';
+    if (nx) {
+      const nw = workoutForDay(nx.dayIndex);
+      body += '<section class="glass card">' +
+        workoutPreviewHTML(nw, 'التمرين الجاي: ' + nx.day + ' — ' + nw.title) +
+        '<button class="btn btn-primary btn-block btn-lg" data-action="start-day" data-day="' + nx.dayIndex + '">' +
+        (nx.offset === 1 ? 'ابدأ تمرين بكرة النهاردة ←' : 'ابدأ التمرين الجاي دلوقتي ←') + '</button></section>';
+    }
   } else {
-    body += '<section class="glass card"><h2>' + esc(w.title) + "</h2>" +
-      '<p class="muted">' + w.muscles.map((m) => MUSCLES[m]).join(" + ") + " — " + w.exercises.length + " تمارين" +
-      (state.program ? " — " + esc(programLabel()) : "") + "</p>" +
-      (doneToday ? '<div class="notice ok">خلصت تمرين النهاردة ✓ — أحسنت. تقدر تعمل تمرين إضافي خفيف لو حابب.</div>' : "") +
-      w.exercises.map(exerciseRow).join("") +
-      '<div class="btn-row"><button class="btn btn-primary" data-action="start-session">ابدأ التمرين ←</button>' +
-      '<button class="btn btn-danger" data-action="cancel-workout">إلغاء تمرين النهاردة</button></div></section>';
+    body += '<section class="glass card">' +
+      workoutPreviewHTML(w, 'تمرين النهاردة: ' + w.title) +
+      (doneToday ? '<div class="notice ok">خلصت تمرين النهاردة ✓ — أحسنت. تقدر تعمل تمرين إضافي خفيف لو حابب.</div>' : '') +
+      '<button class="btn btn-primary btn-block btn-lg" data-action="start-session">ابدأ التمرين دلوقتي ←</button>' +
+      '<div class="btn-row"><button class="btn btn-danger" data-action="cancel-workout">إلغاء تمرين النهاردة</button></div></section>';
   }
+  body += weeklyProgramHTML();
+  body += readinessCard();
   body += '<div class="btn-row"><button class="btn btn-ghost btn-block" data-nav="atlas">مكتبة التمارين — فيديوهات أطلس</button></div>';
-  return page("اليوم", body, { nav: "today", back: false });
+  return page("تمريني", body, { nav: "today", back: false });
 }
 function viewWeek() {
-  const plan = getWeeklyPlan();
-  const dow = new Date().getDay();
-  // ترتيب العرض من السبت
-  const ordered = [6, 0, 1, 2, 3, 4, 5].map((i) => plan.find((d) => d.dayIndex === i));
-  return page("أسبوعي",
-    '<section class="glass card"><h2>خطتك الأسبوعية</h2>' +
-    '<p class="muted">' + daysPerWeek() + " أيام تمرين — دي نفس الخطة اللي بيتبني عليها تمرين كل يوم.</p>" +
-    (state.program && state.program.type === "builder" ? '<div class="notice ok"><strong>' + esc(programLabel()) + '</strong><br>' + esc(builderPhase(state.program).label) + '<br><span class="small">' + esc(builderPhase(state.program).progression) + '</span></div>' : "") +
-    ordered.map((d) =>
-      '<div class="row-item"><div class="grow"><strong>' + d.day + "</strong>" +
-      (d.dayIndex === dow ? ' <span class="pill good">النهاردة</span>' : "") + "<br>" +
-      '<span class="small muted">' + esc(d.title) +
-      (d.rest ? "" : " — " + d.exercises.map((e) => e.name).join("، ")) + "</span></div>" +
-      (d.rest ? '<span class="pill">راحة</span>' : '<span class="pill">' + d.exercises.length + " تمارين</span>") +
-      "</div>").join("") +
-    '<div class="btn-row"><button class="btn btn-ghost" data-action="redo-assessment">غيّر أيام تمريني</button></div></section>' +
+  return page("برنامجي الأسبوعي",
+    weeklyProgramHTML() +
+    '<section class="glass card"><div class="btn-row"><button class="btn btn-ghost" data-action="redo-assessment">غيّر أيام تمريني</button></div></section>' +
     recoveryCard(),
-    { nav: "week", back: false });
+    { nav: "today", back: false });
 }
 function recoveryCard() {
   const fresh = muscleFreshness();
@@ -1647,7 +1753,7 @@ function render() {
   const views = {
     auth: viewAuth, assessment: viewAssessment, summary: viewSummary,
     home: viewHome, builder: viewBuilder, duration: viewDuration, muscle: viewMuscleChoice,
-    today: viewToday, week: viewWeek, progress: viewProgress, more: viewMore,
+    today: viewToday, week: viewWeek, day: () => viewDay(route.param), progress: viewProgress, more: viewMore,
     timeline: viewTimeline, library: viewLibrary,
     programs: viewPrograms, nutrition: viewNutrition,
     encyclopedia: viewEncyclopedia, diary: viewDiary,
@@ -1717,7 +1823,7 @@ document.addEventListener("click", (e) => {
     if (!builderSel.muscles.length) { toast("اختار عضلة واحدة على الأقل"); return; }
     state.program = { type: "builder", muscles: builderSel.muscles.slice(), months: builderSel.months, days: daysPerWeek(), startedAt: new Date().toISOString() };
     state.assessment.targetMuscles = builderSel.muscles.map((m) => BUILDER_MUSCLES[m]);
-    save(); toast("ده اختيارك ✓ اتبنى برنامجك"); go("week");
+    save(); toast("ده اختيارك ✓ اتبنى برنامجك"); go("today");
   }
   else if (action === "choose-duration") go("duration");
   else if (action === "choose-muscle") go("muscle");
@@ -1802,7 +1908,24 @@ document.addEventListener("click", (e) => {
   else if (action === "goal-minus") { state.weeklyGoal = Math.max(1, weeklyGoalTarget() - 1); save(); render(); }
   else if (action === "export-backup") exportBackup();
   else if (action === "import-backup") { const f = document.getElementById("backup-file"); if (f) f.click(); }
-  else if (action === "start-session") startSession(currentWorkout());
+  else if (action === "open-day") go("day", Number(btn.dataset.day));
+  else if (action === "start-day") {
+    const d = workoutForDay(Number(btn.dataset.day));
+    if (d && !d.rest && d.exercises.length) startSession(d);
+    else toast("اليوم ده راحة — اختار يوم تمرين");
+  }
+  else if (action === "start-next") {
+    const nx = nextWorkoutDay();
+    if (nx) startSession(workoutForDay(nx.dayIndex));
+  }
+  else if (action === "start-session") {
+    const w = currentWorkout();
+    if (w.rest || !w.exercises.length) {
+      const nx = nextWorkoutDay();
+      if (nx) startSession(workoutForDay(nx.dayIndex));
+      else toast("النهاردة راحة ومفيش تمرين جاي في الخطة");
+    } else startSession(w);
+  }
   else if (action === "start-single") {
     const ex = exById(btn.dataset.id);
     startSession({ title: ex.name, muscles: [ex.muscle], exercises: [ex] });
