@@ -45,7 +45,7 @@ function atlasRow(x) {
 function viewAtlas() {
   const muscles = [...new Set((atlasTab==="films"?window.ATLAS_FILMS:window.ATLAS_LIB).flatMap(x=>x.g||[]))].sort();
   const list = atlasFiltered();
-  return page("أطلس النشط",
+  return page("مكتبة التمارين",
     '<section class="glass card"><h2>أطلس النشط — مكتبتك الكاملة</h2>' +
     '<p class="muted">١٢٧ فيديو تمرين حقيقي + ٨٧٣ تمرين بحركة، بالعربي، وبيشتغلوا من غير إنترنت بعد أول تحميل.</p>' +
     '<div class="chips">' +
@@ -59,7 +59,7 @@ function viewAtlas() {
     list.slice(0,atlasLimit).map(atlasRow).join("") + '</div>' +
     (list.length>atlasLimit ? '<div class="btn-row"><button class="btn btn-primary" data-action="atlas-more">عرض المزيد</button></div>' : "") +
     '<p class="small muted">فيديوهات: Workout Free Videos · namnq · CC0</p></section>',
-    { nav:"library" });
+    { nav:"atlas", back:false });
 }
 function viewAtlasExercise(kind, id) {
   id = Number(id);
@@ -71,7 +71,7 @@ function viewAtlasExercise(kind, id) {
       '<p><span class="pill">'+esc(x.g.join(" · "))+'</span> <span class="pill">'+esc(x.tools.join(" + "))+'</span></p>' +
       atlasVideoHTML("media/m"+id+".mp4","media/m"+id+".jpg") + '</section>' +
       '<section class="glass card"><h3>نفس العضلة</h3>' + same.map(f=>{const t=atlasTab;atlasTab="films";const r=atlasRow(f);atlasTab=t;return r;}).join("") + '</section>',
-      { nav:"library" });
+      { nav:"atlas", back:false });
   }
   const x = window.ATLAS_LIB.find(f=>f.id===id); if(!x) return viewAtlas();
   const same = window.ATLAS_LIB.filter(f=>f.g[0]===x.g[0] && f.id!==id).slice(0,4);
@@ -80,7 +80,7 @@ function viewAtlasExercise(kind, id) {
     atlasVideoHTML("media/pair/"+id+".mp4") +
     '<h3>خطوات الأداء</h3><ol>' + (x.s||[]).map(s=>'<li dir="ltr" style="text-align:left">'+esc(s)+'</li>').join("") + '</ol></section>' +
     '<section class="glass card"><h3>نفس العضلة</h3>' + same.map(f=>{const t=atlasTab;atlasTab="lib";const r=atlasRow(f);atlasTab=t;return r;}).join("") + '</section>',
-    { nav:"library" });
+    { nav:"atlas", back:false });
 }
 document.addEventListener("input", (e) => {
   if (e.target.id === "atlas-search") {

@@ -294,8 +294,12 @@ function navIcon(n){
 }
 function bottomNav(active) {
   const items = [
-    ["home", "home", "الرئيسية"], ["today", "dumbbell", "تمريني"],
-    ["library", "grid", "التمارين"], ["progress", "chart", "تقدمي"], ["more", "more", "المزيد"]
+    ["week", "خطتي الأسبوعية", "أيام التمرين والراحة والاستشفاء"],
+    ["programs", "برامج حسب الهدف", "غيّر هدفك أو مدة برنامجك"],
+    ["timeline", "نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"],
+    ["nutrition", "التغذية والسعرات", "أكلك اليومي على مقاس هدفك"],
+    ["encyclopedia", "الموسوعة", "معلومات عن التمرين والأكل والاستشفاء"],
+    ["summary", "البرنامج اتعلم عنك", "صورتك وسعراتك وبروتينك"]
   ];
   return '<nav class="bottom-nav" aria-label="التنقل الرئيسي">' + items.map(([v, ic, label]) =>
     '<button data-nav="' + v + '"' + (active === v ? ' class="active" aria-current="page"' : "") + '><span class="ic">' + navIcon(ic) + "</span>" + label + "</button>"
@@ -786,22 +790,8 @@ function viewHome() {
       (w.exercises.length * 9) + " دقيقة</p></div>" +
       '<div class="hero-exs">' + w.exercises.slice(0, 4).map((e) => '<span>' + esc(e.name) + "</span>").join("") + "</div>" +
       '<button class="btn btn-light btn-block btn-lg" data-action="start-session">ابدأ التمرين دلوقتي</button>';
-  const pillars = [
-    ["programs", "برامج حسب الهدف", "بناء عضل، خسارة دهون، قوة، صدر ودراع"],
-    ["library", "مكتبة التمارين", EXERCISES.length + " تمرين بفيديو حقيقي وشرح الأداء"],
-    ["atlas", "أطلس النشط", "١٢٧ فيديو + ٨٧٣ تمرين بحركة — مكتبتك الكاملة"],
-    ["nutrition", "التغذية", fmt(t.calories) + " سعرة · " + fmt(t.protein) + " جم بروتين يومياً"],
-    ["diary", "يوميات التمرين", state.sessions.length + " تمرين منجز لحد دلوقتي"],
-    ["encyclopedia", "الموسوعة", "افهم جسمك: عضل، استشفاء، أكل، نوم"],
-    ["timeline", "نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"]
-  ];
   return page("أهلاً " + (a.name || "بيك"),
     '<section class="hero">' + hero + "</section>" +
-    '<section class="dash-stats">' +
-    '<button class="dash-stat" data-nav="week"><strong>' + weekSessions + "/" + daysPerWeek() + '</strong><span>تمارين الأسبوع</span></button>' +
-    '<button class="dash-stat" data-nav="progress"><strong>' + readyMuscles + "/" + Object.keys(MUSCLES).length + '</strong><span>عضلات مستشفية</span></button>' +
-    '<button class="dash-stat" data-nav="nutrition"><strong>' + fmt(t.protein) + ' جم</strong><span>بروتين النهاردة</span></button>' +
-    "</section>" +
     '<section class="glass card"><h2>عايز تعمل إيه النهاردة؟</h2>' +
     '<p class="muted">٣ اختيارات بس، واختيارك بيبان عليه «ده اختيارك».</p>' +
     choiceCard(p && p.type === "today", "تمرين النهاردة بس", "تمرين واحد جاهز على مقاسك من خطتك الأسبوعية", 'data-action="choose-today"') +
@@ -810,10 +800,6 @@ function viewHome() {
     (p ? '<div class="notice ok">برنامجك الحالي: <strong>' + esc(programLabel()) + "</strong></div>" +
       '<div class="btn-row"><button class="btn btn-primary" data-action="go-today">كمّل تمرين النهاردة</button>' +
       '<button class="btn btn-danger" data-action="cancel-program">إلغاء البرنامج</button></div>' : "") +
-    "</section>" +
-    pickerCard() + coachCard() +
-    '<h2 class="section-title">كل خدماتك في مكان واحد</h2><section class="pillar-grid">' +
-    pillars.map(([v, label, sub]) => '<button class="pillar" data-nav="' + v + '"><strong>' + label + "</strong><span>" + sub + "</span></button>").join("") +
     "</section>" +
     '<section class="glass card sport-row">' +
     '<button class="sport" data-nav="football"><strong>كرة قدم</strong><span>تبدأ في مارس — تجهيز رجلين لحد وقتها</span></button>' +
@@ -895,9 +881,7 @@ function viewToday() {
       '<div class="btn-row"><button class="btn btn-primary" data-action="start-session">ابدأ التمرين ←</button>' +
       '<button class="btn btn-danger" data-action="cancel-workout">إلغاء تمرين النهاردة</button></div></section>';
   }
-  body += '<section class="glass card"><h3>اختيارات تانية</h3><div class="btn-row">' +
-    '<button class="btn btn-ghost" data-nav="home">تغيير اختيار النهاردة</button>' +
-    '<button class="btn btn-ghost" data-nav="library">مكتبة التمارين</button></div></section>';
+  body += '<div class="btn-row"><button class="btn btn-ghost btn-block" data-nav="atlas">مكتبة التمارين — فيديوهات أطلس</button></div>';
   return page("اليوم", body, { nav: "today", back: false });
 }
 function viewWeek() {
@@ -1032,22 +1016,7 @@ function libraryGridHTML() {
     '<span dir="ltr">' + esc(exNameEn(ex)) + "</span>" +
     "<span>" + MUSCLES[ex.muscle] + " · " + EQUIP_AR[ex.equip] + " · " + ex.sets + "×" + esc(ex.reps) + "</span></button>").join("");
 }
-function viewLibrary() {
-  return page("مكتبة التمارين",
-    '<section class="glass card"><h2>' + EXERCISES.length + ' تمرين متحرك</h2>' +
-    '<div class="btn-row"><button class="btn btn-primary" data-nav="atlas">▶ أطلس النشط — ١٢٧ فيديو + ٨٧٣ تمرين</button></div>' +
-    '<p class="muted">دوّر بالعربي أو الإنجليزي، أو اختار العضلة، واضغط أي تمرين عشان تشوف حركته وشرحه والوزن المقترح ليك.</p>' +
-    '<label class="field"><span>ابحث عن تمرين</span>' +
-    '<input type="search" id="lib-search" placeholder="مثال: سكوات أو squat أو صدر أو bench" value="' + esc(libSearch) + '" autocomplete="off"></label>' +
-    '<div class="chips">' +
-    chip(libFilter === "all" && !libFavOnly, "الكل", 'data-action="lib-filter" data-muscle="all"') +
-    chip(libFavOnly, "★ المفضلة (" + state.favorites.length + ")", 'data-action="lib-favorites"') +
-    Object.keys(MUSCLES).map((m) => chip(libFilter === m && !libFavOnly, MUSCLES[m], 'data-action="lib-filter" data-muscle="' + m + '"')).join("") +
-    '</div><p class="small muted" id="lib-count">' + libraryList().length + ' تمرين</p><div class="ex-grid" id="lib-grid">' +
-    libraryGridHTML() +
-    "</div></section>",
-    { nav: "library", back: false });
-}
+function viewLibrary() { return viewAtlas(); }
 function viewExercise(id) {
   const ex = exById(id);
   if (!ex) return viewLibrary();
@@ -1256,7 +1225,7 @@ function viewProgress() {
         '</td><td><span class="pill ' + st[1] + '">' + st[0] + "</span></td></tr>";
     }).join("") + "</table>" +
     '<div class="notice">' + esc(plateauNote()) + "</div></section>" +
-    recoveryCard() +
+    recoveryCard() + diarySection() + coachCard() +
     (state.insights.length ? '<section class="glass card"><h3>🧠 اتعلمت عنك</h3>' +
       state.insights.slice(0, 8).map((i) => '<div class="row-item"><div class="grow">' + esc(i.text) +
         '<br><span class="small muted">' + esc(i.date) + "</span></div></div>").join("") + "</section>" : ""),
@@ -1324,15 +1293,11 @@ function viewMore() {
     ? "مسجل دخولك بـ " + esc(currentUser.email || "")
     : state.preview ? "بتجرب من غير حساب — بياناتك على جهازك بس" : "";
   const items = [
-    ["programs", "برامج حسب الهدف", "اختر هدفك وهنبني الخطة عليه"],
-    ["library", "مكتبة التمارين", EXERCISES.length + " تمرين برسوم متحركة وشرح"],
-    ["nutrition", "التغذية والسعرات", "أكلك اليومي على مقاس هدفك"],
-    ["diary", "يوميات التمرين", "سجل تمارينك ووزنك وسباحتك"],
-    ["encyclopedia", "الموسوعة", "معلومات موثوقة عن التمرين والأكل والاستشفاء"],
-    ["week", "خطتي الأسبوعية", "أيام التمرين والراحة وخريطة الاستشفاء"],
+    ["week", "خطتي الأسبوعية", "أيام التمرين والراحة والاستشفاء"],
+    ["programs", "برامج حسب الهدف", "غيّر هدفك أو مدة برنامجك"],
     ["timeline", "نتيجة بعد قد إيه؟", "توقعات صريحة من غير وعود كذابة"],
-    ["football", "كرة قدم", "تبدأ في مارس — تجهيز رجلين لحد وقتها"],
-    ["swimming", "سباحة", "أنواع وتدريبات وسجل مسافة"],
+    ["nutrition", "التغذية والسعرات", "أكلك اليومي على مقاس هدفك"],
+    ["encyclopedia", "الموسوعة", "معلومات عن التمرين والأكل والاستشفاء"],
     ["summary", "البرنامج اتعلم عنك", "صورتك وسعراتك وبروتينك"]
   ];
   return page("المزيد",
@@ -1358,7 +1323,7 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ٩ — خلفية جبال الأطلس: <a href="https://commons.wikimedia.org/wiki/File:Atlas_mountains,_High_Atlas_range.jpg" rel="nofollow">Kaur Virunurm, CC BY-SA 4.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١٠ — خلفية جبال الأطلس: <a href="https://commons.wikimedia.org/wiki/File:Atlas_mountains,_High_Atlas_range.jpg" rel="nofollow">Kaur Virunurm, CC BY-SA 4.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
@@ -1428,7 +1393,20 @@ function viewEncyclopedia() {
     '<p class="small muted">معلومات عامة للتعلم، مش بديل عن استشارة طبية لو عندك حالة صحية.</p></section>',
     { nav: "more" });
 }
-function viewDiary() {
+function diarySection() {
+  const items = [];
+  state.sessions.forEach((x) => items.push({ date: x.date, kind: "تمرين", text: x.title + " — " + x.sets + " مجموعة" }));
+  state.weightLog.forEach((x) => items.push({ date: x.date, kind: "وزن", text: x.kg + " كجم" }));
+  state.swimLog.forEach((x) => items.push({ date: x.date, kind: "سباحة", text: x.meters + " متر " + x.stroke }));
+  items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return '<section class="glass card"><h3>سجلّك</h3>' +
+    (items.length ? items.slice(0, 30).map((x) =>
+      '<div class="row-item"><span class="pill">' + x.kind + '</span><div class="grow"><strong>' + esc(x.text) +
+      '</strong><br><span class="small muted">' + esc(String(x.date).slice(0, 10)) + "</span></div></div>").join("")
+      : '<p class="muted">لسه مفيش حاجة مسجلة.</p>') + "</section>";
+}
+function viewDiary() { return viewProgress(); }
+function viewDiaryOld() {
   const items = [];
   state.sessions.forEach((x) => items.push({ date: x.date, kind: "تمرين", text: x.title + " — " + x.sets + " مجموعة" + (x.feeling ? " · إحساسك: " + x.feeling : "") }));
   state.weightLog.forEach((x) => items.push({ date: x.date, kind: "وزن", text: x.kg + " كجم" }));
