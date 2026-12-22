@@ -56,7 +56,7 @@ function viewAtlas() {
     '<div class="chips chips-scroll">' + chip(!atlasMuscle,"كل العضلات",'data-action="atlas-muscle" data-muscle=""') +
     muscles.map(m=>chip(atlasMuscle===m,m,'data-action="atlas-muscle" data-muscle="'+esc(m)+'"')).join("") + '</div>' +
     '</section><section class="glass card atlas-results"><p class="results-count">'+list.length+' نتيجة</p><div id="atlas-list">' +
-    list.slice(0,atlasLimit).map(atlasRow).join("") + '</div>' +
+    (list.length ? list.slice(0,atlasLimit).map(atlasRow).join("") : '<div class="empty-state"><strong>مفيش نتائج</strong>جرّب عضلة أو كلمة بحث تانية.</div>') + '</div>' +
     (list.length>atlasLimit ? '<div class="btn-row"><button class="btn btn-primary" data-action="atlas-more">عرض المزيد</button></div>' : "") +
     '<p class="small muted">فيديوهات: Workout Free Videos · namnq · CC0</p></section>',
     { nav:"atlas" });
@@ -87,7 +87,10 @@ document.addEventListener("input", (e) => {
     atlasQ = e.target.value; atlasLimit = 24;
     const list = atlasFiltered();
     const box = document.getElementById("atlas-list");
-    if (box) box.innerHTML = list.slice(0,atlasLimit).map(atlasRow).join("");
+    if (box) box.innerHTML = list.length ? list.slice(0,atlasLimit).map(atlasRow).join("")
+      : '<div class="empty-state"><strong>مفيش تمرين مطابق لبحثك</strong>جرّب كلمة تانية بالعربي أو الإنجليزي، أو شيل فلتر العضلة.</div>';
+    const cnt = document.querySelector(".results-count");
+    if (cnt) cnt.textContent = list.length + " نتيجة";
   }
 });
 /* الوسائط محفوظة base64 عشان تتنشر على GitHub Pages وتشتغل أوفلاين في الـAPK */

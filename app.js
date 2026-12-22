@@ -253,7 +253,7 @@ function handleNativeCallback(url) {
 /* ============ أدوات واجهة ============ */
 function toast(msg) {
   const t = document.createElement("div");
-  t.className = "toast"; t.textContent = msg;
+  t.className = "toast"; t.setAttribute("role","status"); t.textContent = msg;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3200);
 }
@@ -1427,7 +1427,7 @@ function viewProgress() {
     (prList.length ? "<div class=\"table-wrap\"><table><tr><th>التمرين</th><th>أفضل وزن</th><th>العدات</th><th>التاريخ</th></tr>" +
       prList.map((x) => "<tr><td>" + esc(x.ex.name) + "</td><td><strong>" + x.pr.weight + " كجم</strong></td><td>" + x.pr.reps + "</td><td>" + esc(String(x.pr.date).slice(0, 10)) + "</td></tr>").join("") + "</table></div>" +
       '<p class="small muted">دي أعلى أوزان سجلتها فعلاً في كل تمرين، وبتتحدث لوحدها مع كل مجموعة جديدة.</p>'
-      : '<p class="muted">لسه مفيش أوزان مسجلة. أول تمرين تسجله هيبقى بداية أرقامك.</p>') +
+      : '<div class="empty-state"><strong>لسه مفيش أوزان مسجلة</strong>أول تمرين تسجله هيبقى بداية أرقامك.</div>') +
     "</section>" +
     '<section class="glass card"><h3>حجم التدريب الأسبوعي لكل عضلة</h3>' +
     '<p class="small muted">MEV = أقل حجم يجيب نتيجة، MAV = الحجم الأمثل، MRV = أقصى حجم تقدر تستشفى منه.</p>' +
@@ -1631,7 +1631,7 @@ function viewDiaryOld() {
     (items.length ? items.slice(0, 60).map((x) =>
       '<div class="row-item"><span class="pill">' + x.kind + '</span><div class="grow"><strong>' + esc(x.text) +
       '</strong><br><span class="small muted">' + esc(String(x.date).slice(0, 10)) + "</span></div></div>").join("")
-      : '<p class="muted">لسه مفيش حاجة مسجلة. أول تمرين تخلصه هيظهر هنا، والبرنامج هيتعلم منه.</p>') +
+      : '<div class="empty-state"><strong>لسه مفيش حاجة مسجلة</strong>أول تمرين تخلصه هيظهر هنا، والبرنامج هيتعلم منه.</div>') +
     '<div class="btn-row"><button class="btn btn-primary" data-nav="today">ابدأ تمرين النهاردة</button></div></section>',
     { nav: "progress" });
 }
@@ -1754,6 +1754,7 @@ function render() {
     atlas: viewAtlas, "atlas-ex": () => viewAtlasExercise(route.param && route.param.kind, route.param && route.param.id),
     session: viewSession, football: viewFootball, swimming: viewSwimming
   };
+  app.dataset.view = view;
   app.innerHTML = (views[view] || viewHome)();
 }
 
