@@ -408,3 +408,104 @@ input[type=search]{width:100%;font:inherit;padding:13px 16px;border-radius:14px;
   .workout-ex{gap:10px;padding:10px}
   .workout-ex strong{font-size:1rem}
 }
+
+/* ===== v15: تنظيم شامل — تسلسل واحد ومسافات موحدة =====
+   الرئيسية: تمرين اليوم ← باني البرنامج ← ٣ اختيارات
+   تمريني: البرنامج ← تمرين اليوم/الجاي ← الأسبوع ← الجاهزية
+   التمارين: أطلس فقط | تقدمي: هدف ← أرقام ← سجل/مدرب ← أوزان/حجم/استشفاء
+   المزيد: ثانوي فقط (كرة/سباحة/تغذية/موسوعة/حساب/نسخة احتياطية) */
+:root{
+  --space:16px; --card-pad:20px; --radius:22px;
+  --fs-title:1.45rem; --fs-h2:1.28rem; --fs-h3:1.08rem; --fs-body:1rem; --fs-small:.9rem;
+}
+body{font-size:16.5px;line-height:1.6}
+.page{max-width:720px;padding:14px 14px calc(var(--nav-h) + 38px + env(safe-area-inset-bottom))}
+.topbar{
+  position:sticky;top:10px;z-index:40;gap:10px;padding:8px 12px;margin-bottom:14px;
+  background:rgba(255,255,255,.55);border:1px solid var(--border);border-radius:999px;
+  backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:0 10px 28px rgba(16,30,45,.18)
+}
+.topbar .title{font-size:var(--fs-title);line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.back-btn{flex:none;height:42px;padding:0 15px}
+.card{padding:var(--card-pad);margin:0 0 var(--space)}
+.card h2{font-size:var(--fs-h2);margin:0 0 10px;line-height:1.45}
+.card h3{font-size:var(--fs-h3);margin:18px 0 8px;line-height:1.45}
+.card h3:first-child{margin-top:0}
+.card p{margin:.45em 0}
+.small{font-size:var(--fs-small)}
+.section-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.section-head h2{margin:2px 0 2px}
+.section-head p{margin:0}
+.section-step{
+  flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#39424d,#10151c);color:#fff;font-weight:900;font-size:1.05rem;
+  border:2px solid #fff;box-shadow:0 8px 20px rgba(16,21,28,.35)
+}
+.hero{margin:0 0 var(--space);padding:24px 20px;border-radius:26px}
+.hero h2{font-size:clamp(1.55rem,6.5vw,2rem)}
+.hero p{font-size:1rem}
+.builder-home{border:2px solid rgba(255,255,255,.85)}
+.choice{padding:17px 18px;margin:10px 0;border-radius:20px}
+.choice .big{font-size:1.18rem;line-height:1.45;padding-inline-end:92px}
+.choice .sub{font-size:.95rem;line-height:1.55}
+.choice.selected .badge{top:12px;inset-inline-end:12px;font-size:.8rem;padding:2px 10px}
+.duration-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duration-grid .choice{margin:0;padding:15px 14px}
+.duration-grid .choice .big{font-size:1.08rem;padding-inline-end:0}
+.duration-grid .choice.selected .badge{position:static;margin-bottom:6px}
+@media(max-width:420px){.duration-grid{grid-template-columns:1fr 1fr;gap:8px}.choice .big{padding-inline-end:0}.choice.selected .badge{position:static;margin-bottom:6px}}
+.muscle-grid{gap:10px}
+.muscle-pick{min-height:84px;justify-content:center;padding:14px 8px}
+.btn{min-height:52px;padding:12px 20px;line-height:1.4}
+.btn-lg{min-height:58px;font-size:1.08rem}
+.btn-row{margin-top:12px;gap:10px}
+.btn-row .btn{min-width:0}
+.notice{margin:12px 0;padding:13px 15px;line-height:1.6}
+.row-item{padding:13px 0;gap:11px}
+.row-item .grow{overflow-wrap:anywhere}
+button.row-item{background:none;border:none;border-bottom:1px solid var(--border-dark);font:inherit;color:var(--ink);cursor:pointer}
+.menu-row{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:right;font:inherit;cursor:pointer;
+  color:var(--ink);background:rgba(255,255,255,.55);border:1px solid var(--border);
+  border-radius:18px;padding:15px 16px;margin:9px 0;transition:transform .12s
+}
+.menu-row:active{transform:scale(.99)}
+.menu-row .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.menu-row strong{font-size:1.05rem}
+.menu-row .chevron{font-size:1.7rem;color:var(--muted);font-weight:900;flex:none}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px -4px;padding:0 4px}
+.table-wrap table{min-width:520px;margin:0}
+th,td{white-space:nowrap;padding:9px 10px}
+.stat-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{padding:15px 8px}
+.stat .num{font-size:1.45rem}
+.chips{gap:8px}
+.chip{padding:9px 15px;min-height:44px}
+.chips-scroll{flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips-scroll::-webkit-scrollbar{display:none}
+.chips-scroll .chip{flex:none}
+.atlas-results{padding-top:14px}
+.results-count{font-weight:900;margin:0 0 4px}
+.atlas-row{align-items:center;padding:12px 0}
+.atlas-row img{width:88px;aspect-ratio:16/11;object-fit:cover}
+.atlas-row .grow{overflow-wrap:anywhere}
+.workout-ex,.day-card{margin:9px 0}
+.program-head{padding-bottom:16px}
+input[type=search],input[type=text],input[type=number],input[type=email],select,textarea{min-height:52px}
+label.field{margin:12px 0}
+ol,ul{padding-inline-start:24px;line-height:1.7}
+img,video{max-width:100%}
+.figure-controls .btn{flex:1;min-width:64px}
+.set-log label.field{margin:6px 0}
+.goal-ring{width:128px;height:128px}
+@media(max-width:420px){
+  :root{--card-pad:17px}
+  .page{padding-inline:11px}
+  .hero{padding:21px 17px}
+  .atlas-row img{width:72px}
+  .goal-ring-wrap{justify-content:center;text-align:center}
+  .goal-ring-wrap .grow{min-width:100%}
+  .btn-row .btn{flex:1 1 100%}
+  .hero .btn-row .btn,.figure-controls .btn{flex:1}
+}
