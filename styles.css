@@ -327,3 +327,29 @@ input[type=search]{width:100%;font:inherit;padding:13px 16px;border-radius:14px;
 .atlas-video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;object-fit:contain}
 .atlas-row img{width:96px;border-radius:11px;flex:none}
 .atlas-row{text-align:right;width:100%}
+
+/* ===== v12: شريط تنقل صغير عائم شفاف ===== */
+:root{--nav-h:54px}
+.page{padding-bottom:calc(var(--nav-h) + 34px + env(safe-area-inset-bottom))}
+.bottom-nav{
+  left:50%;right:auto;transform:translateX(-50%);
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  width:min(430px,calc(100vw - 28px));
+  padding:5px;gap:2px;border-radius:999px;
+  background:rgba(16,21,28,.55);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.45);
+  box-shadow:0 14px 36px rgba(10,18,28,.38),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.bottom-nav button{
+  padding:5px 1px 4px;border-radius:999px;font-size:.68rem;font-weight:800;line-height:1.15;
+  color:#e6ecf2;border:1px solid transparent;min-width:0;white-space:nowrap;
+}
+.bottom-nav button .ic{margin-bottom:1px}
+.bottom-nav button .ic svg{width:19px;height:19px}
+.bottom-nav button.active{
+  background:linear-gradient(180deg,#ffffff,#c9d3dd);color:#10151c;border-color:#fff;
+  box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 #fff;
+}
+.bottom-nav button:active{transform:scale(.96)}
+.toast{bottom:calc(var(--nav-h) + 26px + env(safe-area-inset-bottom))}
