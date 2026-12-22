@@ -353,3 +353,11 @@ input[type=search]{width:100%;font:inherit;padding:13px 16px;border-radius:14px;
 }
 .bottom-nav button:active{transform:scale(.96)}
 .toast{bottom:calc(var(--nav-h) + 26px + env(safe-area-inset-bottom))}
+/* باني البرنامج v13 */
+.builder-home{border:2px solid rgba(255,255,255,.75)}
+.hero-tag.dark{background:rgba(16,21,28,.08);border-color:var(--border-dark);color:var(--ink)}
+.muscle-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.muscle-pick{font:inherit;text-align:center;cursor:pointer;border-radius:18px;padding:16px 10px;background:var(--glass-strong);border:2px solid var(--border-dark);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px}
+.muscle-pick>span:first-child{font-size:1.15rem;font-weight:900}
+.muscle-pick.selected{background:linear-gradient(180deg,#39424d,#10151c 65%,#05080c);color:#fff;border:3px solid #fff;outline:2px solid var(--ink);box-shadow:0 10px 24px rgba(16,21,28,.4)}
+@media(max-width:380px){.muscle-grid{grid-template-columns:1fr 1fr}}

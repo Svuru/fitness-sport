@@ -483,6 +483,7 @@ function exercisesForMuscles(muscles, limit) {
   return out.slice(0, limit || 8);
 }
 function getWeeklyPlan() {
+  if (state.program && state.program.type === "builder") return builderWeeklyPlan(state.program);
   const days = daysPerWeek();
   const split = SPLITS[days] || SPLITS[4];
   // أيام التمرين موزعة على الأسبوع بداية من السبت
@@ -654,6 +655,7 @@ function programLabel() {
   if (p.type === "today") return "تمرين النهاردة بس";
   if (p.type === "duration") return "برنامج " + ({ 1: "شهر", 2: "شهرين", 3: "٣ شهور", 6: "٦ شهور", 12: "سنة" }[p.months] || p.months + " شهر");
   if (p.type === "muscle") return "تركيز على " + (MUSCLES[p.muscle] || p.muscle);
+  if (p.type === "builder") return "برنامج " + (p.muscles||[]).map((m)=>BUILDER_MUSCLES[m]||MUSCLES[m]).join(" + ") + " — " + ({1:"شهر",2:"شهرين",3:"٣ شهور",6:"٦ شهور",12:"سنة"}[p.months]||p.months+" شهر");
   return "";
 }
 /* ============ اختار حسب وقتك وأدواتك + اقتراحات المدرب ============ */
@@ -775,6 +777,114 @@ function coachCard() {
   body += '<p class="small muted">بصراحة: المدرب ده بيحسب على جهازك من سجلّك إنت بس، مش ذكاء اصطناعي سحابي ومش بيبعت بياناتك لحد. كل ما سجلت أكتر، اقتراحاته بقت أدق.</p></section>';
   return body;
 }
+
+/* ============ باني البرنامج: عضلات + مدة ============ */
+const BUILDER_MUSCLES = { arms:"الدراعات", chest:"الصدر", back:"الضهر", shoulders:"الكتف", legs:"الرجلين", abs:"البطن", traps:"الترابيس" };
+let builderSel = { muscles: [], months: 3 };
+function initBuilderSel() {
+  const p = state.program;
+  if (p && p.type === "builder") builderSel = { muscles: (p.muscles||[]).slice(), months: p.months || 3 };
+  else if (!builderSel.muscles.length && Array.isArray(state.assessment.targetMuscles)) {
+    const rev = {}; Object.keys(BUILDER_MUSCLES).forEach((k)=>{ rev[BUILDER_MUSCLES[k]] = k; });
+    builderSel.muscles = state.assessment.targetMuscles.map((x)=>rev[x] || (x==="الدراع كله" ? "arms" : null)).filter(Boolean);
+  }
+}
+function builderWeeks(months) { return Math.round((months || 3) * 4.33); }
+function builderPhase(p) {
+  const total = builderWeeks(p.months);
+  const elapsed = Math.max(0, Math.floor((Date.now() - new Date(p.startedAt || Date.now()).getTime()) / (7*864e5)));
+  const week = Math.min(total, elapsed + 1);
+  const deload = week % 4 === 0;
+  const ratio = week / total;
+  const name = deload ? "أسبوع تخفيف واستشفاء" : ratio <= .25 ? "مرحلة التأسيس وإتقان الأداء" : ratio <= .7 ? "مرحلة البناء وزيادة الحمل" : "مرحلة الذروة وتثبيت النتيجة";
+  return { week, total, deload, name,
+    label: "أسبوع " + week + " من " + total + " — " + name,
+    progression: deload ? "الأسبوع ده أوزانك حوالي ٦٠٪ ومجموعة أقل، عشان جسمك يستشفى ويرجع أقوى."
+      : "التدرج: لما تكمل آخر مجموعة بعداتها كاملة وبمجهود RPE ٨ أو أقل، زوّد الوزن ٢.٥ كجم المرة الجاية. كل ٤ أسابيع فيه أسبوع تخفيف." };
+}
+function builderSessions(muscles, days, week) {
+  const sessions = [];
+  const focusCount = muscles.length <= 2 ? muscles.length : muscles.length === 3 ? 2 : Math.ceil(muscles.length / 2);
+  for (let i = 0; i < days; i++) {
+    const focus = [];
+    for (let j = 0; j < focusCount; j++) {
+      const m = muscles[(i * focusCount + j) % muscles.length];
+      if (!focus.includes(m)) focus.push(m);
+    }
+    const per = (muscles.length <= 2 && days >= 3) ? 2 : Math.max(2, Math.min(4, Math.round(6 / focus.length)));
+    let exercises = [];
+    focus.forEach((m, fi) => {
+      let list = exByMuscle(m).slice();
+      const homeOnly = state.assessment.place === "البيت" && state.assessment.equipment === "وزن الجسم بس";
+      if (homeOnly) list.sort((a,b)=>(a.equip!=="body")-(b.equip!=="body"));
+      list.sort((a,b)=>isFavorite(b.id)-isFavorite(a.id));
+      const off = (i + fi) % Math.max(1, list.length);
+      const rotated = list.slice(off).concat(list.slice(0, off));
+      rotated.slice(0, per).forEach((ex) => {
+        const deload = week && week % 4 === 0;
+        const extra = week ? Math.min(2, Math.floor((week - 1) / 4)) : 0;
+        exercises.push(Object.assign({}, ex, {
+          sets: Math.max(2, ex.sets + extra - (deload ? 1 : 0)),
+          restSec: ex.factor >= 0.55 ? 120 : ex.factor >= 0.28 ? 90 : 60
+        }));
+      });
+    });
+    sessions.push({ title: focus.map((m)=>BUILDER_MUSCLES[m]).join(" + "), muscles: focus, exercises: exercises.slice(0, 8) });
+  }
+  return sessions;
+}
+function builderWeeklyPlan(p) {
+  const days = p.days || daysPerWeek();
+  const patterns = { 2:[6,2], 3:[6,1,3], 4:[6,0,2,4], 5:[6,0,1,3,4], 6:[6,0,1,2,3,4] };
+  const pattern = patterns[days] || patterns[4];
+  const sessions = builderSessions(p.muscles || [], days, builderPhase(p).week);
+  return DAY_NAMES.map((name, i) => {
+    const idx = pattern.indexOf(i);
+    if (idx === -1) return { day:name, dayIndex:i, rest:true, title:"راحة واستشفاء", muscles:[], exercises:[] };
+    const s = sessions[idx % sessions.length];
+    return { day:name, dayIndex:i, rest:false, title:s.title, muscles:s.muscles, exercises:s.exercises };
+  });
+}
+function builderVerdict(muscles, months) {
+  const names = muscles.map((m)=>BUILDER_MUSCLES[m]).join(" و");
+  const base = { 1:"في شهر هتحس بفرق واضح في القوة والامتلاء، والشكل هيبدأ يتغير سنة صغيرة لو أكلك ونومك مظبوطين — مش تحول كامل.",
+    2:"في شهرين الفرق في " + names + " هيبقى ملحوظ في المراية والصور، خصوصاً لو لسه راجع للتمرين.",
+    3:"في ٣ شهور ده أول تحول حقيقي يتشاف: حجم وقوة أوضح في " + names + " مع التزام بالأكل والبروتين.",
+    6:"في ٦ شهور تقدر تبني أكبر كتلة ممكنة في " + names + " في المدة دي، والناس هتلاحظ من غير ما تقول.",
+    12:"في سنة، مع مراحل بناء وتخفيف، " + names + " هيبقوا على مستوى مختلف فعلاً وتبقى العادة جزء من حياتك." }[months];
+  return base + " البرنامج بيوزع العضلات على أيامك عشان كل عضلة تستشفى، وبيزود الحمل تدريجياً — النتيجة مربوطة بالتزامك وأكلك ونومك، مش وعد سحري.";
+}
+function viewBuilder() {
+  initBuilderSel();
+  const days = daysPerWeek();
+  const sessions = builderSel.muscles.length ? builderSessions(builderSel.muscles, days, 1) : [];
+  const weeklySets = {};
+  sessions.forEach((s)=>s.exercises.forEach((e)=>{ weeklySets[e.muscle] = (weeklySets[e.muscle]||0) + e.sets; }));
+  const durations = [[1,"شهر","بداية وفرق في القوة"],[2,"شهرين","فرق ملحوظ في الشكل"],[3,"٣ شهور","تحول حقيقي"],[6,"٦ شهور","أقصى كتلة"],[12,"سنة","جسم جديد"]];
+  return page("ابنِ برنامجك",
+    '<section class="glass card"><h2>عايز تمرّن إيه في جسمك؟</h2>' +
+    '<p class="muted">اختار عضلة أو أكتر — مثال: الدراعات والصدر. اختيارك بيبان عليه «ده اختيارك ✓».</p>' +
+    '<div class="muscle-grid">' + Object.keys(BUILDER_MUSCLES).map((m) => {
+      const sel = builderSel.muscles.includes(m);
+      return '<button type="button" class="muscle-pick' + (sel ? " selected" : "") + '" data-action="builder-muscle" data-muscle="' + m + '" aria-pressed="' + sel + '">' +
+        '<span>' + BUILDER_MUSCLES[m] + '</span>' + (sel ? '<span class="badge">✓ ده اختيارك</span>' : '<span class="small muted">' + exByMuscle(m).length + ' تمارين بالفيديو</span>') + '</button>';
+    }).join("") + '</div>' +
+    '<h2 style="margin-top:22px">برنامجك مدته قد إيه؟</h2>' +
+    durations.map(([m,label,sub])=>choiceCard(builderSel.months===m,label,sub,'data-action="builder-months" data-months="'+m+'"')).join("") +
+    '<p class="muted">هتتمرن <strong>' + days + ' أيام في الأسبوع</strong> حسب تقييمك، والبرنامج هيتوزع عليهم بذكاء.</p></section>' +
+    (builderSel.muscles.length ?
+      '<section class="glass card"><h2>برنامجك الجاهز: ' + esc(builderSel.muscles.map((m)=>BUILDER_MUSCLES[m]).join(" + ")) + '</h2>' +
+      '<div class="notice ok"><strong>النتيجة المتوقعة بصراحة:</strong><br>' + esc(builderVerdict(builderSel.muscles, builderSel.months)) + '</div>' +
+      sessions.map((s,i)=>'<div class="row-item"><span class="pill">يوم '+(i+1)+'</span><div class="grow"><strong>'+esc(s.title)+'</strong><br><span class="small muted">' +
+        s.exercises.map((e)=>esc(e.name)+" ("+e.sets+"×"+esc(e.reps)+"، راحة "+e.restSec+"ث)").join(" · ") + '</span></div></div>').join("") +
+      '<p class="small muted">حجمك الأسبوعي: ' + builderSel.muscles.map((m)=>BUILDER_MUSCLES[m]+" "+(weeklySets[m]||0)+" مجموعة").join(" · ") +
+      '. كل تمرين له فيديو حقيقي من أطلس، والتدرج أسبوعي مع أسبوع تخفيف كل ٤ أسابيع.</p>' +
+      healthWarnings().map((w)=>'<div class="notice">'+esc(w)+'</div>').join("") +
+      '<button class="btn btn-primary btn-block btn-lg" data-action="builder-start">ابدأ البرنامج ده ←</button></section>'
+      : '<section class="glass card center"><p class="muted">اختار العضلات اللي عايز تمرنها، وهنبني لك البرنامج هنا على طول.</p></section>'),
+    { nav:"home" });
+}
+
 function viewHome() {
   const a = state.assessment, p = state.program, t = calcTargets();
   const w = currentWorkout();
@@ -791,6 +901,10 @@ function viewHome() {
       '<button class="btn btn-light btn-block btn-lg" data-action="start-session">ابدأ التمرين دلوقتي</button>';
   return page("أهلاً " + (a.name || "بيك"),
     '<section class="hero">' + hero + "</section>" +
+    '<section class="glass card builder-home"><span class="hero-tag dark">ابنِ برنامجك بذكاء</span><h2>عايز تمرّن إيه في جسمك؟</h2>' +
+    '<p class="muted">قولنا العضلات اللي عايز تركز عليها، زي الدراعات والصدر، واختار المدة — والبرنامج هيتبني على مقاسك بأيامك وتمارين أطلس بالفيديو.</p>' +
+    (p && p.type === "builder" ? '<div class="notice ok">برنامجك الحالي: <strong>' + esc(programLabel()) + '</strong><br><span class="small">' + esc(builderPhase(state.program).label) + '</span></div>' : "") +
+    '<button class="btn btn-primary btn-block btn-lg" data-action="choose-builder">' + (p && p.type === "builder" ? "عدّل برنامجي ←" : "ابنِ برنامجي دلوقتي ←") + '</button></section>' +
     '<section class="glass card"><h2>عايز تعمل إيه النهاردة؟</h2>' +
     '<p class="muted">٣ اختيارات بس، واختيارك بيبان عليه «ده اختيارك».</p>' +
     choiceCard(p && p.type === "today", "تمرين النهاردة بس", "تمرين واحد جاهز على مقاسك من خطتك الأسبوعية", 'data-action="choose-today"') +
@@ -850,12 +964,13 @@ function exerciseRow(ex, i) {
   const s = suggestedWeight(ex);
   return '<div class="row-item"><span class="pill">' + (i + 1) + '</span><div class="grow">' +
     "<strong>" + esc(ex.name) + "</strong><br><span class=\"small muted\">" + MUSCLES[ex.muscle] + " — " +
-    ex.sets + " مجموعات × " + esc(ex.reps) + " عدة — إيقاع " + esc(ex.tempo) + "</span><br>" +
+    ex.sets + " مجموعات × " + esc(ex.reps) + " عدة — راحة " + (ex.restSec || 90) + " ثانية — إيقاع " + esc(ex.tempo) + "</span><br>" +
     '<span class="small">الوزن المقترح: <strong>' + (s.weight > 0 ? s.weight + " كجم" : "وزن الجسم") + "</strong> — " + esc(s.why) + "</span></div>" +
     '<button class="btn btn-ghost" data-action="open-exercise" data-id="' + ex.id + '">شوفه</button></div>';
 }
 function currentWorkout() {
   const p = state.program;
+  if (p && p.type === "builder") { const t = todayPlan(); return Object.assign({}, t, { title: t.rest ? t.title : t.title + " — أسبوع " + builderPhase(p).week }); }
   if (p && p.type === "muscle") {
     return { title: "تمرين " + MUSCLES[p.muscle], muscles: [p.muscle], exercises: exByMuscle(p.muscle).slice(0, 6), rest: false };
   }
@@ -891,6 +1006,7 @@ function viewWeek() {
   return page("أسبوعي",
     '<section class="glass card"><h2>خطتك الأسبوعية</h2>' +
     '<p class="muted">' + daysPerWeek() + " أيام تمرين — دي نفس الخطة اللي بيتبني عليها تمرين كل يوم.</p>" +
+    (state.program && state.program.type === "builder" ? '<div class="notice ok"><strong>' + esc(programLabel()) + '</strong><br>' + esc(builderPhase(state.program).label) + '<br><span class="small">' + esc(builderPhase(state.program).progression) + '</span></div>' : "") +
     ordered.map((d) =>
       '<div class="row-item"><div class="grow"><strong>' + d.day + "</strong>" +
       (d.dayIndex === dow ? ' <span class="pill good">النهاردة</span>' : "") + "<br>" +
@@ -1076,7 +1192,7 @@ function viewSession() {
     " — مجموعة " + (session.setIndex + 1) + " من " + ex.sets + "</p>" +
     "<h2>" + esc(ex.name) + "</h2>" + figureBlock(ex) +
     "<p><strong>نصيحة:</strong> " + esc(ex.tip) + "</p>" +
-    "<p>الهدف: <strong>" + esc(ex.reps) + " عدة</strong> — الوزن المقترح: <strong>" +
+    "<p>الهدف: <strong>" + esc(ex.reps) + " عدة</strong> — راحة بين المجموعات: <strong>" + (ex.restSec || 90) + " ثانية</strong> — الوزن المقترح: <strong>" +
     (s.weight > 0 ? s.weight + " كجم" : "وزن الجسم") + "</strong><br><span class=\"small muted\">" + esc(s.why) + "</span></p>" +
     '<div class="set-log">' +
     '<label class="field"><span>الوزن (كجم)</span><input type="number" id="set-weight" inputmode="decimal" step="2.5" value="' + s.weight + '"></label>' +
@@ -1322,7 +1438,7 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١١ — خلفية جبال الأطلس: <a href="https://commons.wikimedia.org/wiki/File:Atlas_mountains,_High_Atlas_range.jpg" rel="nofollow">Kaur Virunurm, CC BY-SA 4.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١٣ — خلفية جبال سيناء (قمة جبل سيناء وقت الشروق): <a href="https://commons.wikimedia.org/wiki/File:Mount_Sinai_BW_3.jpg" rel="nofollow">Berthold Werner, CC BY-SA 3.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
@@ -1530,7 +1646,7 @@ function render() {
   if (signedIn() && !state.assessmentDone && view !== "assessment" && view !== "summary") view = "assessment";
   const views = {
     auth: viewAuth, assessment: viewAssessment, summary: viewSummary,
-    home: viewHome, duration: viewDuration, muscle: viewMuscleChoice,
+    home: viewHome, builder: viewBuilder, duration: viewDuration, muscle: viewMuscleChoice,
     today: viewToday, week: viewWeek, progress: viewProgress, more: viewMore,
     timeline: viewTimeline, library: viewLibrary,
     programs: viewPrograms, nutrition: viewNutrition,
@@ -1589,6 +1705,19 @@ document.addEventListener("click", (e) => {
   else if (action === "choose-today") {
     state.program = { type: "today", startedAt: new Date().toISOString() };
     save(); go("today");
+  }
+  else if (action === "choose-builder") { initBuilderSel(); go("builder"); }
+  else if (action === "builder-muscle") {
+    const m = btn.dataset.muscle, i = builderSel.muscles.indexOf(m);
+    if (i >= 0) builderSel.muscles.splice(i, 1); else builderSel.muscles.push(m);
+    render();
+  }
+  else if (action === "builder-months") { builderSel.months = Number(btn.dataset.months); render(); }
+  else if (action === "builder-start") {
+    if (!builderSel.muscles.length) { toast("اختار عضلة واحدة على الأقل"); return; }
+    state.program = { type: "builder", muscles: builderSel.muscles.slice(), months: builderSel.months, days: daysPerWeek(), startedAt: new Date().toISOString() };
+    state.assessment.targetMuscles = builderSel.muscles.map((m) => BUILDER_MUSCLES[m]);
+    save(); toast("ده اختيارك ✓ اتبنى برنامجك"); go("week");
   }
   else if (action === "choose-duration") go("duration");
   else if (action === "choose-muscle") go("muscle");
@@ -1693,7 +1822,7 @@ document.addEventListener("click", (e) => {
     session.setIndex++;
     if (session.setIndex >= ex.sets) { session.setIndex = 0; session.exIndex++; }
     save(); render();
-    if (session.exIndex < session.exercises.length) startRestTimer(90);
+    if (session.exIndex < session.exercises.length) startRestTimer(ex.restSec || 90);
   }
   else if (action === "skip-rest") { clearInterval(restTimer); const b = $("#rest-box"); if (b) b.innerHTML = ""; }
   else if (action === "skip-exercise") {
