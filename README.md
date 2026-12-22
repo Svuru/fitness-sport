@@ -17,3 +17,5 @@
 `.github/workflows/build-apk.yml` من المتصفح) بتوقيع debug ثابت
 (`scripts/apply-android-signing.js`) فكل نسخة تتثبت فوق اللي قبلها.
 قبل Google Play لازم مفتاح release خاص في GitHub Secrets.
+
+نسخة ١٣: باني برنامج حسب العضلات والمدة + خلفية جبال سيناء.
