@@ -1,4 +1,5 @@
 "use strict";
+const APP_VERSION = 19;
 /* برنامج اللياقة والرياضة — Egy Cloud
    تطبيق ثابت بدون خطوة بناء. البيانات على الجهاز دايماً (localStorage)
    وبتتزامن مع Supabase بعد تسجيل الدخول بجوجل. */
@@ -99,6 +100,47 @@ const EX_META = {
 };
 const exNameEn = (ex) => (EX_META[ex.id] ? EX_META[ex.id][0] : ex.id);
 const exTargets = (ex) => (EX_META[ex.id] ? EX_META[ex.id][1] : [MUSCLES[ex.muscle]]);
+/* خطوات أداء عربية للتمارين الأساسية الـ36 */
+const EX_STEPS_AR = {
+"bench-press":["نام على الكرسي وقدميك ثابتة على الأرض ولوحين كتفك مضغوطين لتحت.","امسك البار بعرض أوسع من كتفك سنة ونزّله بتحكم لأسفل صدرك.","ادفع البار لفوق في خط مستقيم واعصر صدرك في آخر الحركة.","كرر من غير ما تقفل كوعك بعنف."],
+"incline-db":["ظبط الكرسي على ميل ٣٠ درجة وامسك دمبل في كل إيد.","ارفع الدمبل فوق أعلى صدرك وكوعك مثني سنة.","نزّل الدمبل جنب أعلى صدرك بتحكم.","ادفع لفوق واعصر أعلى صدرك."],
+"chest-fly":["قف بين الكابلين وامسك المقبضين وكوعك مثني سنة ثابتة.","افتح دراعك على الجنب لحد ما تحس بشد صدرك.","حضن الحركة لقدام كأنك بتحضن برميل واعصر صدرك.","ارجع ببطء من غير ما تخبط الأوزان."],
+"push-up":["حط إيديك تحت كتفك وجسمك خط واحد من راسك لكعبك.","نزّل صدرك قرب الأرض وكوعك قريب من جسمك سنة.","ادفع الأرض لحد ما دراعك يفرد.","شد بطنك ومؤخرتك طول الوقت."],
+"machine-press":["ظبط الكرسي بحيث المقبض في مستوى نص صدرك.","امسك المقبضين وضهرك لازق في الكرسي.","ادفع لقدام واعصر صدرك.","ارجع بتحكم لحد ما تحس بشد خفيف."],
+"dips":["امسك المتوازي وارفع جسمك ودراعك مفروض.","ميل جسمك لقدام سنة ونزّل بتحكم لحد ما كوعك يبقى ٩٠ درجة.","ادفع لفوق واعصر صدرك وترايسبسك.","متخليش كتفك يطلع لودانك."],
+"deadlift":["قف والبار فوق نص قدمك وامسكه بره رجليك.","ضهرك مستقيم وصدرك مفتوح والبار لازق في رجليك.","ادفع الأرض برجليك واطلع بوركك لقدام.","نزّل البار بنفس الطريق بتحكم."],
+"lat-pulldown":["اقعد وامسك البار بقبضة واسعة وصدرك مفتوح.","اسحب البار لأعلى صدرك وكوعك ينزل لتحت.","اعصر ضهرك ثانية في آخر السحبة.","ارجع ببطء لحد ما دراعك يفرد."],
+"barbell-row":["امسك البار وميل ٤٥ درجة وضهرك مستقيم ثابت.","اسحب البار لبطنك وكوعك قريب من جسمك.","اعصر لوحين كتفك ثانية.","نزّل البار بتحكم من غير ما ضهرك يتحرك."],
+"seated-row":["اقعد وصدرك مفتوح وركبك مثنية سنة.","اسحب المقبض لبطنك وكوعك لورا.","اعصر لوحين كتفك في آخر السحبة.","ارجع ببطء ودراعك يفرد من غير ما تنحني."],
+"pull-up":["امسك البار بقبضة أوسع من كتفك واتعلق بالكامل.","اسحب جسمك لفوق لحد ما دقنك تعدي البار.","نزّل بتحكم لحد التعليق الكامل.","متتمرجحش بجسمك."],
+"db-row":["حط ركبتك وإيدك على الكرسي وضهرك مستقيم.","امسك الدمبل واسحبه لجنب بطنك.","اعصر ضهرك ثانية فوق.","نزّل الدمبل بتحكم وكرر، وبعدين بدّل الجنب."],
+"squat":["البار على أعلى ضهرك وقدميك بعرض كتفك.","انزل بوركك لورا وركبك في اتجاه صوابع رجليك.","انزل لحد ما فخدك يبقى موازي للأرض أو أقل براحتك.","ادفع الأرض واطلع واعصر مؤخرتك فوق."],
+"leg-press":["اقعد وضهرك لازق في الكرسي وقدميك على المنصة بعرض كتفك.","نزّل المنصة بتحكم لحد ما ركبك تقرب من صدرك.","ادفع برجليك من غير ما تقفل ركبك.","متخليش أسفل ضهرك يترفع عن الكرسي."],
+"romanian":["امسك البار واقف وركبك مثنية سنة ثابتة.","ادفع وركك لورا ونزّل البار لازق في رجليك.","انزل لحد ما تحس بشد العضلة الخلفية وضهرك مستقيم.","اطلع بوركك لقدام واعصر مؤخرتك."],
+"lunge":["امسك دمبل في كل إيد وخد خطوة واسعة لقدام.","انزل عمودي لتحت وركبتك الأمامية في اتجاه صوابعك.","ادفع بالرجل الأمامية وارجع واقف.","كرر وبدّل الرجلين، وجسمك مستقيم."],
+"leg-curl":["ظبط الجهاز بحيث المحور جنب ركبتك والوسادة فوق كعبك.","اثني رجليك واعصر العضلة الخلفية ثانية.","ارجع ببطء لحد قبل فرد ركبك بالكامل.","متحركش وركك من على الكرسي."],
+"calf-raise":["قف على درجة ومقدمة قدمك عليها وكعبك بره.","نزّل كعبك لتحت لحد ما تحس بشد السمانة.","اطلع على صوابعك لأعلى نقطة واثبت ثانيتين.","نزّل ببطء وكرر."],
+"ohp":["امسك البار في مستوى أعلى صدرك وشد بطنك ومؤخرتك.","ادفع البار فوق راسك في خط مستقيم.","راسك تعدي لقدام سنة في آخر الحركة.","نزّل البار بتحكم لأعلى صدرك."],
+"db-shoulder":["اقعد أو اقف والدمبل في مستوى ودنك.","ادفع الدمبل فوق راسك لحد ما يقربوا من بعض.","نزّل بتحكم لمستوى ودنك.","متقوسش ضهرك."],
+"lateral-raise":["امسك دمبل خفيف وكوعك مثني سنة.","ارفع دراعك على الجنب بكوعك لحد مستوى الكتف.","اعصر الكتف الجانبي ثانية.","نزّل ببطء ومتتمرجحش."],
+"rear-delt":["ميل لقدام وضهرك مستقيم والدمبل تحت صدرك.","افتح دراعك على الجنب وكوعك مثني سنة.","اعصر كتفك الخلفي وأعلى ضهرك.","نزّل ببطء وكرر."],
+"face-pull":["ظبط الكابل في مستوى وشك وامسك الحبل بإيديك الاتنين.","اسحب الحبل لجبينك وكوعك عالي.","اعصر كتفك الخلفي ولوحين كتفك.","ارجع ببطء ودراعك يفرد."],
+"barbell-curl":["امسك البار بعرض كتفك وكوعك لازق في جنبك.","ارفع البار لفوق واعصر البايسبس.","نزّل ببطء لحد ما دراعك يفرد.","متزقش بضهرك أو تتمرجح."],
+"db-curl":["امسك دمبل في كل إيد وكوعك ثابت جنبك.","ارفع ولف معصمك وانت طالع واعصر البايسبس فوق.","نزّل ببطء لحد الفرد الكامل.","كرر بإيد واحدة أو الاتنين مع بعض."],
+"hammer-curl":["امسك الدمبل بقبضة محايدة وكوعك جنبك.","ارفع الدمبل لكتفك من غير ما تلف معصمك.","اعصر دراعك وساعدك فوق.","نزّل ببطء وكرر."],
+"triceps-pushdown":["امسك المقبض وكوعك ثابت لازق في جنبك.","افرد دراعك لتحت بالكامل واعصر الترايسبس.","ارجع ببطء لحد ما ساعدك يبقى موازي للأرض.","متحركش كوعك أو تنحني بجسمك."],
+"overhead-ext":["امسك الدمبل فوق راسك بإيديك الاتنين وكوعك قريب من راسك.","نزّل الدمبل ورا راسك بتحكم.","افرد دراعك لفوق واعصر الترايسبس.","شد بطنك ومتقوسش ضهرك."],
+"close-grip":["نام على الكرسي وامسك البار بعرض كتفك.","نزّل البار لأسفل صدرك وكوعك قريب من جسمك.","ادفع لفوق واعصر الترايسبس.","كرر بتحكم."],
+"shrug":["امسك دمبل تقيل في كل إيد ودراعك مفروض جنبك.","ارفع كتفك لودانك على طول من غير لف.","اثبت ثانيتين فوق واعصر الترابيس.","نزّل ببطء وكرر."],
+"upright-row":["امسك البار بقبضة أضيق من كتفك سنة.","اسحب البار لفوق لازق في جسمك لحد أسفل صدرك.","كوعك أعلى من معصمك طول الحركة.","نزّل ببطء، ووقف لو كتفك وجعك."],
+"farmer-carry":["امسك دمبل تقيل في كل إيد واقف بضهر مستقيم.","شد كتفك وبطنك وامشِ خطوات ثابتة.","متخليش جسمك يميل على جنب.","امشِ المسافة المطلوبة وحط الدمبل بتحكم."],
+"crunch":["نام على ضهرك وركبك مثنية وإيديك جنب راسك.","لف ضهرك العلوي لفوق واعصر بطنك.","متشدش رقبتك بإيدك.","نزّل ببطء وكرر."],
+"leg-raise":["اتعلق في البار وجسمك ثابت من غير مرجحة.","ارفع رجليك ولف حوضك لفوق في آخر الحركة.","اعصر أسفل بطنك ثانية.","نزّل رجليك ببطء وكرر."],
+"cable-crunch":["اركع قدام الكابل وامسك الحبل جنب راسك.","انزل بضهرك ملفوف واعصر بطنك.","وركك ثابت والحركة من بطنك مش دراعك.","ارجع ببطء وكرر."],
+"plank":["حط ساعدك على الأرض وكوعك تحت كتفك.","جسمك خط واحد من راسك لكعبك.","شد بطنك ومؤخرتك واتنفس بهدوء.","اثبت الوقت المطلوب ومتخليش وركك ينزل."]
+};
+const exStepsAr = (ex) => EX_STEPS_AR[ex.id] || [ex.tip];
+
 /* بدائل لنفس العضلة بأدوات مختلفة */
 function alternativesFor(ex, limit) {
   return exByMuscle(ex.muscle)
@@ -172,7 +214,8 @@ if (CONFIGURED && window.supabase && window.supabase.createClient) {
 const isCapacitor = () => Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
 async function signInGoogle() {
-  if (!supabaseClient) return;
+  if (!supabaseClient) { toast("الدخول بجوجل مش جاهز دلوقتي"); return; }
+  try {
   const redirectTo = isCapacitor()
     ? "org.egycloud.fitness://login-callback"
     : window.location.origin + window.location.pathname;
@@ -186,6 +229,7 @@ async function signInGoogle() {
     if (Browser && Browser.open) { await Browser.open({ url: data.url }); }
     else { window.location.href = data.url; }
   }
+  } catch (e) { toast("حصلت مشكلة في الدخول بجوجل — حاول تاني"); }
 }
 async function signOut() {
   if (supabaseClient) await supabaseClient.auth.signOut();
@@ -241,6 +285,7 @@ function handleNativeCallback(url) {
   try {
     const hash = url.split("#")[1] || "";
     const p = new URLSearchParams(hash);
+    if (p.get("error")) { toast("الدخول بجوجل مكملش — حاول تاني"); return; }
     const access = p.get("access_token"), refresh = p.get("refresh_token");
     if (access && refresh && supabaseClient) {
       supabaseClient.auth.setSession({ access_token: access, refresh_token: refresh });
@@ -260,7 +305,7 @@ function toast(msg) {
 function confirmModal(title, body, confirmText, onConfirm) {
   const root = $("#modal-root");
   root.innerHTML =
-    '<div class="modal-back" role="dialog" aria-modal="true"><div class="modal">' +
+    '<div class="modal-back" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal">' +
     "<h2>" + esc(title) + "</h2><p>" + esc(body) + "</p>" +
     '<div class="btn-row"><button class="btn btn-ghost" id="m-cancel">لا، خلّيني أكمل</button>' +
     '<button class="btn btn-danger" id="m-ok">' + esc(confirmText) + "</button></div></div></div>";
@@ -275,7 +320,7 @@ function choiceCard(selected, big, sub, attrs) {
     (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + "</button>";
 }
 function chip(selected, label, attrs) {
-  return '<button type="button" class="chip' + (selected ? " selected" : "") + '" ' + (attrs || "") + ">" + esc(label) + "</button>";
+  return '<button type="button" class="chip' + (selected ? " selected" : "") + '" aria-pressed="' + Boolean(selected) + '" ' + (attrs || "") + ">" + esc(label) + "</button>";
 }
 function topbar(title, showBack) {
   return '<div class="topbar">' +
@@ -1251,6 +1296,7 @@ function viewExercise(id) {
     '<h3>العضلات المستهدفة</h3><div class="chips">' +
     exTargets(ex).map((t, i) => '<span class="pill ' + (i === 0 ? "good" : "") + '">' + esc(t) + (i === 0 ? " (الأساسية)" : "") + "</span>").join("") +
     "</div>" +
+    '<h3>خطوات الأداء بالعربي</h3><ol>' + exStepsAr(ex).map((st) => "<li>" + esc(st) + "</li>").join("") + "</ol>" +
     "<p><strong>نصيحة الأداء:</strong> " + esc(ex.tip) + "</p>" +
     "<p>الوزن المقترح ليك: <strong>" + (s.weight > 0 ? s.weight + " كجم" : "وزن الجسم") + "</strong> — " + esc(s.why) + "</p>" +
     (s.last ? "<p>آخر مرة: " + s.last.weight + " كجم × " + s.last.reps + " عدة (RPE " + s.last.rpe + ") يوم " + esc(s.last.date.slice(0, 10)) + "</p>" : "") +
@@ -1448,6 +1494,15 @@ function viewProgress() {
 }
 
 /* ============ كرة قدم وسباحة ============ */
+function footballCountdownText() {
+  const now = new Date();
+  let start = new Date(now.getFullYear(), 2, 1);
+  if (now >= new Date(now.getFullYear(), 3, 1)) start = new Date(now.getFullYear() + 1, 2, 1);
+  if (now >= start) return "موسم كرة القدم بدأ — دخل وقت التدريب في الملعب مع تجهيز الرجلين.";
+  const days = Math.ceil((start - now) / 864e5);
+  return "فاضل " + days + " يوم على أول مارس — كمّل تجهيز الرجلين لحد وقتها.";
+}
+
 function viewFootball() {
   const drills = [
     ["إحماء ديناميكي", "١٠ دقائق", "جري خفيف، ركب عالية، فتح وغلق الورك، وتسارعات قصيرة."],
@@ -1459,7 +1514,7 @@ function viewFootball() {
     ["تسارعات ٢٠ متر", "٦ مرات", "راحة كاملة بين كل مرة، جودة قبل كمية."]
   ];
   return page("كرة قدم ⚽",
-    '<section class="glass card"><h2>تدريب كرة القدم يبدأ في مارس</h2>' +
+    '<section class="glass card"><h2>تدريب كرة القدم يبدأ في مارس</h2><p class="muted">' + footballCountdownText() + "</p>" +
     '<div class="notice ok">كرة القدم بره جدولك الحالي دلوقتي. لحد مارس، شغلنا تجهيز الرجلين واللياقة عشان تدخل الموسم جاهز ومش مصاب.</div>' +
     "<h3>تدريبات تجهيز الرجلين (مرتين أسبوعياً)</h3>" +
     drills.map(([n, d, desc]) => '<div class="row-item"><div class="grow"><strong>' + n + '</strong> <span class="pill">' + d +
@@ -1537,7 +1592,8 @@ function viewMore() {
     "</div><div class=\"btn-row\">" +
     '<button class="btn btn-ghost" data-action="sign-out">' + (currentUser ? "تسجيل الخروج" : "الخروج من التجربة") + "</button>" +
     '<button class="btn btn-danger" data-action="wipe">مسح كل البيانات</button></div>' +
-    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة ١٥ — خلفية جبال سيناء (قمة جبل سيناء وقت الشروق): <a href="https://commons.wikimedia.org/wiki/File:Mount_Sinai_BW_3.jpg" rel="nofollow">Berthold Werner, CC BY-SA 3.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
+    '<div class="btn-row"><button class="btn btn-ghost" data-action="check-update">البحث عن تحديث</button></div>' +
+    '<p class="small muted center"><a href="privacy.html">سياسة الخصوصية</a> — برنامج اللياقة والرياضة من Egy Cloud — نسخة " + APP_VERSION + " — خلفية جبال سيناء (قمة جبل سيناء وقت الشروق): <a href="https://commons.wikimedia.org/wiki/File:Mount_Sinai_BW_3.jpg" rel="nofollow">Berthold Werner, CC BY-SA 3.0</a> — صور التمارين: <a href="https://repdb.co" rel="nofollow">Exercise data by RepDB (repdb.co)</a></p></section>',
     { nav: "more", back: false });
 }
 
@@ -1639,7 +1695,7 @@ function viewDiaryOld() {
 /* ============ النسخة الاحتياطية: تصدير واستيراد ودمج ============ */
 function exportBackup() {
   const payload = {
-    app: "fitness-sport", version: 6,
+    app: "fitness-sport", version: APP_VERSION,
     exportedAt: new Date().toISOString(), data: state
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1685,6 +1741,7 @@ function mergeStates(incoming) {
   return merged;
 }
 function importBackupFile(file) {
+  if (file.size > 5 * 1024 * 1024) { toast("ملف النسخة الاحتياطية كبير زيادة عن اللازم"); return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
@@ -1901,6 +1958,7 @@ document.addEventListener("click", (e) => {
   }
   else if (action === "goal-plus") { state.weeklyGoal = Math.min(7, weeklyGoalTarget() + 1); save(); render(); }
   else if (action === "goal-minus") { state.weeklyGoal = Math.max(1, weeklyGoalTarget() - 1); save(); render(); }
+  else if (action === "check-update") checkForUpdate(true);
   else if (action === "export-backup") exportBackup();
   else if (action === "import-backup") { const f = document.getElementById("backup-file"); if (f) f.click(); }
   else if (action === "open-day") go("day", Number(btn.dataset.day));
@@ -1981,6 +2039,7 @@ document.addEventListener("click", (e) => {
   else if (action === "swim-stroke") { swimStroke = btn.dataset.value; render(); }
   else if (action === "log-swim") {
     const meters = Number($("#swim-meters").value);
+    if (!(meters > 0 && meters <= 20000)) { toast("اكتب مسافة سباحة صحيحة بالمتر"); return; }
     if (!meters || meters <= 0) { toast("اكتب المسافة بالمتر"); return; }
     state.swimLog.push({ date: todayKey(), meters, stroke: swimStroke });
     save(); toast("اتحفظت السباحة 🏊"); render();
@@ -2042,6 +2101,21 @@ document.addEventListener("change", (e) => {
   }
 });
 
+
+async function checkForUpdate(manual) {
+  try {
+    const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    const data = await res.json();
+    if (Number(data.version) > APP_VERSION) {
+      if (document.getElementById("update-banner")) return;
+      const b = document.createElement("div");
+      b.id = "update-banner"; b.className = "toast"; b.setAttribute("role", "status");
+      b.innerHTML = "فيه نسخة أحدث من البرنامج (" + Number(data.version) + "). <button class=\"btn btn-primary\" id=\"update-reload\">حدّث دلوقتي</button>";
+      document.body.appendChild(b);
+      document.getElementById("update-reload").onclick = () => location.reload();
+    } else if (manual) toast("إنت على أحدث نسخة ✓ (" + APP_VERSION + ")");
+  } catch (e) { if (manual) toast("معرفناش نتحقق من التحديث — بص على النت وحاول تاني"); }
+}
 /* ============ البداية ============ */
 async function init() {
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
@@ -2069,5 +2143,6 @@ async function init() {
   route = { view: defaultView(), param: null };
   try { history.replaceState({ view: route.view, param: null, depth: 0 }, ""); } catch (e) { /* تجاهل */ }
   render();
+  if (location.protocol.startsWith("http")) checkForUpdate(false);
 }
 init();
