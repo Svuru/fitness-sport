@@ -73,7 +73,9 @@ function atlasRow(x) {
 }
 function viewAtlas() {
   if (!window.ATLAS_FILMS) return atlasLoadingPage();
-  const muscles = [...new Set((atlasTab==="films"?window.ATLAS_FILMS:window.ATLAS_LIB).flatMap(x=>x.g||[]))].sort();
+  if (!window._atlasMuscles) window._atlasMuscles = {};
+  const muscles = window._atlasMuscles[atlasTab] || (window._atlasMuscles[atlasTab] =
+    [...new Set((atlasTab==="films"?window.ATLAS_FILMS:window.ATLAS_LIB).flatMap(x=>x.g||[]))].sort());
   const list = atlasFiltered();
   return page("مكتبة التمارين",
     '<section class="glass card"><h2>أطلس النشط — مكتبتك الكاملة</h2>' +
@@ -83,6 +85,7 @@ function viewAtlas() {
     chip(atlasTab==="lib","المكتبة الكاملة (٨٧٣)",'data-action="atlas-tab" data-tab="lib"') + '</div>' +
     '<label class="field"><span>ابحث بالعربي أو الإنجليزي</span>' +
     '<input type="search" id="atlas-search" placeholder="مثال: سكوات أو squat أو صدر" value="'+esc(atlasQ)+'" autocomplete="off"></label>' +
+    (atlasQ || atlasMuscle ? '<div class="btn-row"><button type="button" class="btn btn-ghost" data-action="atlas-clear">✕ شيل البحث والفلتر</button></div>' : '') +
     '<div class="chips chips-scroll">' + chip(!atlasMuscle,"كل العضلات",'data-action="atlas-muscle" data-muscle=""') +
     muscles.map(m=>chip(atlasMuscle===m,m,'data-action="atlas-muscle" data-muscle="'+esc(m)+'"')).join("") + '</div>' +
     '</section><section class="glass card atlas-results"><p class="results-count">'+list.length+' نتيجة</p><div id="atlas-list">' +

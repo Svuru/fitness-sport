@@ -1,4 +1,4 @@
-const CACHE = "fitness-v20";
+const CACHE = "fitness-v21";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./config.js",
   "./manifest.webmanifest", "./bg.svg", "./images/bg-sinai.webp.b64", "./icons/icon.svg", "./atlas.js", /* atlas-data.js (684KB) لا يُخزَّن مسبقاً: يتحمل عند أول فتح للمكتبة ثم يُخزَّن */
@@ -22,13 +22,14 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
     return;
   }
+  // stale-while-revalidate: اعرض الكاش فوراً وحدّثه في الخلفية، فالتحديثات توصل أسرع
   e.respondWith(
-    caches.match(e.request).then((hit) =>
-      hit || fetch(e.request).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+    caches.match(e.request).then((hit) => {
+      const network = fetch(e.request).then((res) => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
         return res;
-      }).catch(() => caches.match("./index.html"))
-    )
+      }).catch(() => hit || caches.match("./index.html"));
+      return hit || network;
+    })
   );
 });

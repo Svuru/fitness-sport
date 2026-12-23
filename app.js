@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = 20;
+const APP_VERSION = 21;
 /* برنامج اللياقة والرياضة — Egy Cloud
    تطبيق ثابت بدون خطوة بناء. البيانات على الجهاز دايماً (localStorage)
    وبتتزامن مع Supabase بعد تسجيل الدخول بجوجل. */
@@ -195,13 +195,20 @@ function toggleFavorite(id) {
   save();
   return i < 0;
 }
-let syncTimer = null;
+let syncTimer = null, saveTimer = null;
+function flushSave() {
+  clearTimeout(saveTimer); saveTimer = null;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* تجاهل */ }
+}
 function save() {
   state.updatedAt = new Date().toISOString();
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* تجاهل */ }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 250);
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncToCloud, 900);
 }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
+window.addEventListener("pagehide", flushSave);
 
 /* ============ الدخول بجوجل عبر Supabase ============ */
 const CONFIG = window.FITNESS_CONFIG || {};
@@ -297,6 +304,7 @@ function handleNativeCallback(url) {
 
 /* ============ أدوات واجهة ============ */
 function toast(msg) {
+  document.querySelectorAll(".toast:not(#update-banner)").forEach((x) => x.remove());
   const t = document.createElement("div");
   t.className = "toast"; t.setAttribute("role","status"); t.textContent = msg;
   document.body.appendChild(t);
@@ -309,12 +317,16 @@ function confirmModal(title, body, confirmText, onConfirm) {
     "<h2>" + esc(title) + "</h2><p>" + esc(body) + "</p>" +
     '<div class="btn-row"><button class="btn btn-ghost" id="m-cancel">لا، خلّيني أكمل</button>' +
     '<button class="btn btn-danger" id="m-ok">' + esc(confirmText) + "</button></div></div></div>";
-  $("#m-cancel").onclick = () => { root.innerHTML = ""; };
-  $(".modal-back").addEventListener("click", (e) => { if (e.target.classList.contains("modal-back")) root.innerHTML = ""; });
-  $("#m-ok").onclick = () => { root.innerHTML = ""; onConfirm(); };
+  const closeModal = () => { root.innerHTML = ""; document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") closeModal(); };
+  document.addEventListener("keydown", onKey);
+  $("#m-cancel").onclick = closeModal;
+  $("#m-cancel").focus();
+  $(".modal-back").addEventListener("click", (e) => { if (e.target.classList.contains("modal-back")) closeModal(); });
+  $("#m-ok").onclick = () => { closeModal(); onConfirm(); };
 }
 function choiceCard(selected, big, sub, attrs) {
-  return '<button type="button" class="choice' + (selected ? " selected" : "") + '" ' + (attrs || "") + ">" +
+  return '<button type="button" aria-pressed="' + Boolean(selected) + '" class="choice' + (selected ? " selected" : "") + '" ' + (attrs || "") + ">" +
     '<span class="badge">✓ ده اختيارك</span>' +
     '<span class="big">' + esc(big) + ' <span class="check">✓</span></span>' +
     (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + "</button>";
@@ -346,7 +358,7 @@ function bottomNav(active) {
     ["more", "more", "المزيد"]
   ];
   return '<nav class="bottom-nav" aria-label="التنقل الرئيسي">' + items.map(([v, ic, label]) =>
-    '<button data-nav="' + v + '"' + (active === v ? ' class="active" aria-current="page"' : "") + '><span class="ic">' + navIcon(ic) + "</span>" + label + "</button>"
+    '<button type="button" data-nav="' + v + '"' + (active === v ? ' class="active" aria-current="page"' : "") + '><span class="ic">' + navIcon(ic) + "</span>" + label + "</button>"
   ).join("") + "</nav>";
 }
 function sectionHead(step, title, sub) {
@@ -1676,22 +1688,6 @@ function diarySection() {
       : '<p class="muted">لسه مفيش حاجة مسجلة.</p>') + "</section>";
 }
 function viewDiary() { return viewProgress(); }
-function viewDiaryOld() {
-  const items = [];
-  state.sessions.forEach((x) => items.push({ date: x.date, kind: "تمرين", text: x.title + " — " + x.sets + " مجموعة" + (x.feeling ? " · إحساسك: " + x.feeling : "") }));
-  state.weightLog.forEach((x) => items.push({ date: x.date, kind: "وزن", text: x.kg + " كجم" }));
-  state.swimLog.forEach((x) => items.push({ date: x.date, kind: "سباحة", text: x.meters + " متر " + x.stroke }));
-  items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  return page("يوميات التمرين",
-    '<section class="glass card"><h2>سجلّك كله في مكان واحد</h2>' +
-    (items.length ? items.slice(0, 60).map((x) =>
-      '<div class="row-item"><span class="pill">' + x.kind + '</span><div class="grow"><strong>' + esc(x.text) +
-      '</strong><br><span class="small muted">' + esc(String(x.date).slice(0, 10)) + "</span></div></div>").join("")
-      : '<div class="empty-state"><strong>لسه مفيش حاجة مسجلة</strong>أول تمرين تخلصه هيظهر هنا، والبرنامج هيتعلم منه.</div>') +
-    '<div class="btn-row"><button class="btn btn-primary" data-nav="today">ابدأ تمرين النهاردة</button></div></section>',
-    { nav: "progress" });
-}
-
 /* ============ النسخة الاحتياطية: تصدير واستيراد ودمج ============ */
 function exportBackup() {
   const payload = {
@@ -1778,7 +1774,12 @@ function navigate(view, param, push) {
     try { history.pushState({ view, param: route.param, depth: historyDepth }, ""); } catch (e) { /* تجاهل */ }
   }
 }
-function go(view, param) { navigate(view, param); render(); window.scrollTo(0, 0); }
+const scrollMemory = {};
+function go(view, param) {
+  scrollMemory[route.view] = window.scrollY;
+  navigate(view, param); render();
+  window.scrollTo(0, ["atlas","library","progress","more"].includes(view) ? (scrollMemory[view] || 0) : 0);
+}
 window.addEventListener("popstate", (e) => {
   if (e.state && e.state.view) {
     route = { view: e.state.view, param: e.state.param };
@@ -1908,6 +1909,7 @@ document.addEventListener("click", (e) => {
   else if (action === "atlas-tab") { atlasTab = btn.dataset.tab; atlasLimit = 24; render(); }
   else if (action === "atlas-muscle") { atlasMuscle = btn.dataset.muscle; atlasLimit = 24; render(); }
   else if (action === "atlas-more") { atlasLimit += 24; render(); }
+  else if (action === "atlas-clear") { atlasQ = ""; atlasMuscle = ""; atlasLimit = 24; render(); }
   else if (action === "open-atlas") go("atlas-ex", { kind: btn.dataset.kind, id: btn.dataset.id });
   else if (action === "vid-speed") { const v = document.querySelector(".atlas-video"); if (v) { v.playbackRate = Number(btn.dataset.speed); v.play(); } }
   else if (action === "vid-step") { const v = document.querySelector(".atlas-video"); if (v && v.duration) { v.pause(); v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + Number(btn.dataset.step) * v.duration)); } }
@@ -1984,9 +1986,12 @@ document.addEventListener("click", (e) => {
     startSession({ title: ex.name, muscles: [ex.muscle], exercises: [ex] });
   }
   else if (action === "log-set") {
+    if (btn.disabled) return;
     const ex = session.exercises[session.exIndex];
     const weight = Number($("#set-weight").value) || 0;
     const reps = Number($("#set-reps").value) || 0;
+    if (!(reps > 0 && reps <= 200) || weight < 0 || weight > 500) { toast("اكتب عدات صحيحة (ووزن صحيح) قبل ما تسجل المجموعة"); return; }
+    btn.disabled = true;
     const rpe = Math.min(10, Math.max(1, Number($("#set-rpe").value) || 8));
     state.logs.push({ date: new Date().toISOString(), exId: ex.id, weight, reps, rpe });
     const pr = state.prs[ex.id];
@@ -2040,7 +2045,6 @@ document.addEventListener("click", (e) => {
   else if (action === "log-swim") {
     const meters = Number($("#swim-meters").value);
     if (!(meters > 0 && meters <= 20000)) { toast("اكتب مسافة سباحة صحيحة بالمتر"); return; }
-    if (!meters || meters <= 0) { toast("اكتب المسافة بالمتر"); return; }
     state.swimLog.push({ date: todayKey(), meters, stroke: swimStroke });
     save(); toast("اتحفظت السباحة 🏊"); render();
   }
