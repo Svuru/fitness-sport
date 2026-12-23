@@ -126,10 +126,28 @@ async function loadB64(url, type) {
   for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
   return _b64cache[url] = URL.createObjectURL(new Blob([bytes],{type}));
 }
+async function loadMediaEl(el) {
+  if (el.dataset.done) return;
+  el.dataset.done = "1";
+  try {
+    el.src = await loadB64(el.dataset.b64, el.tagName==="VIDEO" ? "video/mp4" : "image/jpeg");
+    if (el.tagName==="VIDEO" && el.dataset.visible==="1") el.play().catch(()=>{});
+  } catch(e) { delete el.dataset.done; }
+}
+const _mediaObserver = ("IntersectionObserver" in window) ? new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    const el = entry.target;
+    el.dataset.visible = entry.isIntersecting ? "1" : "0";
+    if (entry.isIntersecting) loadMediaEl(el);
+    else if (el.tagName==="VIDEO" && !el.paused) el.pause();
+  }
+}, { rootMargin: "200px 0px" }) : null;
 function hydrateMedia(root) {
-  (root||document).querySelectorAll("video[data-b64]:not([data-done]),img[data-b64]:not([data-done])").forEach(async el => {
-    el.dataset.done = "1";
-    try { el.src = await loadB64(el.dataset.b64, el.tagName==="VIDEO" ? "video/mp4" : "image/jpeg"); if(el.tagName==="VIDEO") el.play().catch(()=>{}); } catch(e) {}
+  (root||document).querySelectorAll("video[data-b64]:not([data-done]),img[data-b64]:not([data-done])").forEach(el => {
+    if (el.dataset.observed) return;
+    el.dataset.observed = "1";
+    if (_mediaObserver) _mediaObserver.observe(el);
+    else { el.dataset.visible = "1"; loadMediaEl(el); }
   });
 }
 new MutationObserver((muts) => {
