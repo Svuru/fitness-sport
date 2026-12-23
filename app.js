@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = 19;
+const APP_VERSION = 20;
 /* برنامج اللياقة والرياضة — Egy Cloud
    تطبيق ثابت بدون خطوة بناء. البيانات على الجهاز دايماً (localStorage)
    وبتتزامن مع Supabase بعد تسجيل الدخول بجوجل. */

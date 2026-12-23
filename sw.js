@@ -1,7 +1,7 @@
-const CACHE = "fitness-v19";
+const CACHE = "fitness-v20";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./config.js",
-  "./manifest.webmanifest", "./bg.svg", "./images/bg-sinai.webp.b64", "./icons/icon.svg", "./atlas.js", "./atlas-data.js",
+  "./manifest.webmanifest", "./bg.svg", "./images/bg-sinai.webp.b64", "./icons/icon.svg", "./atlas.js", /* atlas-data.js (684KB) لا يُخزَّن مسبقاً: يتحمل عند أول فتح للمكتبة ثم يُخزَّن */
   "./privacy.html", "./version.json"
 ];
 self.addEventListener("install", (e) => {

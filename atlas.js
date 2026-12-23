@@ -14,6 +14,18 @@ const EX_VIDEO = {
   "upright-row":"media/m20012.mp4","farmer-carry":"media/m20058.mp4","crunch":"media/m20125.mp4",
   "leg-raise":"media/pair/10324.mp4","cable-crunch":"media/m20023.mp4","plank":"media/pair/10552.mp4"
 };
+
+/* v20: خطوات عربية لتمارين البرنامج الأساسية داخل صفحات أطلس */
+const ATLAS_PAIR_CORE = {10352:"incline-db",10276:"chest-fly",10617:"romanian",10234:"lunge",10248:"db-shoulder",10130:"overhead-ext",10324:"leg-raise",10552:"plank"};
+function atlasStepsArHTML(coreId){
+  const steps = (typeof EX_STEPS_AR!=="undefined" && coreId) ? EX_STEPS_AR[coreId] : null;
+  if(!steps) return "";
+  return '<h3>خطوات الأداء بالعربي</h3><ol>'+steps.map(st=>'<li>'+esc(st)+'</li>').join("")+'</ol>';
+}
+function filmCoreId(id){
+  for(const k in EX_VIDEO){ if(EX_VIDEO[k]==="media/m"+id+".mp4") return k; }
+  return null;
+}
 function atlasVideoHTML(src, poster) {
   return '<video class="atlas-video" data-b64="' + src + '.b64"' + (poster ? ' data-poster="' + poster + '"' : "") +
     ' controls loop muted playsinline preload="metadata"></video>' +
@@ -88,7 +100,7 @@ function viewAtlasExercise(kind, id) {
     return page(x.t, '<section class="glass card"><h2>'+esc(x.t)+'</h2>' +
       '<p class="muted" dir="ltr" style="text-align:right">'+esc(x.en)+'</p>' +
       '<p><span class="pill">'+esc(x.g.join(" · "))+'</span> <span class="pill">'+esc(x.tools.join(" + "))+'</span></p>' +
-      atlasVideoHTML("media/m"+id+".mp4","media/m"+id+".jpg") + '</section>' +
+      atlasVideoHTML("media/m"+id+".mp4","media/m"+id+".jpg") + atlasStepsArHTML(filmCoreId(id)) + '</section>' +
       '<section class="glass card"><h3>نفس العضلة</h3>' + same.map(f=>{const t=atlasTab;atlasTab="films";const r=atlasRow(f);atlasTab=t;return r;}).join("") + '</section>',
       { nav:"atlas" });
   }
@@ -97,7 +109,8 @@ function viewAtlasExercise(kind, id) {
   return page(x.t, '<section class="glass card"><h2 dir="ltr" style="text-align:right">'+esc(x.t)+'</h2>' +
     '<p><span class="pill">'+esc(x.g.join(" · "))+'</span> <span class="pill">'+esc(x.eq||"")+'</span> <span class="pill">'+esc(x.l||"")+'</span></p>' +
     atlasVideoHTML("media/pair/"+id+".mp4") +
-    '<h3>خطوات الأداء</h3><p class="small muted">الخطوات دي من أطلس بالإنجليزية زي ما هي، والفيديو بيوريك الحركة عملياً. التمارين الأساسية في برنامجك خطواتها بالعربي.</p><ol>' + (x.s||[]).map(s=>'<li dir="ltr" style="text-align:left">'+esc(s)+'</li>').join("") + '</ol></section>' +
+    (ATLAS_PAIR_CORE[id] ? atlasStepsArHTML(ATLAS_PAIR_CORE[id]) :
+    '<h3>خطوات الأداء</h3><p class="small muted">الخطوات دي من أطلس بالإنجليزية زي ما هي، والفيديو بيوريك الحركة عملياً. التمارين الأساسية في برنامجك خطواتها بالعربي.</p><ol>' + (x.s||[]).map(s=>'<li dir="ltr" style="text-align:left">'+esc(s)+'</li>').join("") + '</ol>') + '</section>' +
     '<section class="glass card"><h3>نفس العضلة</h3>' + same.map(f=>{const t=atlasTab;atlasTab="lib";const r=atlasRow(f);atlasTab=t;return r;}).join("") + '</section>',
     { nav:"atlas" });
 }
@@ -114,6 +127,8 @@ document.addEventListener("input", (e) => {
       : '<div class="empty-state"><strong>مفيش تمرين مطابق لبحثك</strong>جرّب كلمة تانية بالعربي أو الإنجليزي، أو شيل فلتر العضلة.</div>';
     const cnt = document.querySelector(".results-count");
     if (cnt) cnt.textContent = list.length + " نتيجة";
+    const moreBtn = document.querySelector('[data-action="atlas-more"]');
+    if (moreBtn) moreBtn.closest(".btn-row").style.display = list.length>atlasLimit ? "" : "none";
     }, 120);
   }
 });
@@ -122,8 +137,7 @@ const _b64cache = {};
 async function loadB64(url, type) {
   if (_b64cache[url]) return _b64cache[url];
   const t = await (await fetch(url)).text();
-  const bin = atob(t.trim()); const bytes = new Uint8Array(bin.length);
-  for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  const bin = atob(t.trim()); const bytes = Uint8Array.from(bin, c=>c.charCodeAt(0));
   return _b64cache[url] = URL.createObjectURL(new Blob([bytes],{type}));
 }
 async function loadMediaEl(el) {
